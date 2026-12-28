@@ -215,7 +215,6 @@ dry_run() {
 }
 
 save_update_source() {
-	[ -n "$ROOT" ] || return 0
 	f="$ROOT/etc/nightfall-packages"
 	if [ -n "$URL" ]; then
 		printf '%s\n' "$URL" > "$f"
