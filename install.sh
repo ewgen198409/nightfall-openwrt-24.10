@@ -228,6 +228,12 @@ prepare_source() {
 		printf '%s\n' "$f" >> "$WORK/selection"
 	done
 	[ -s "$WORK/selection" ] || die "$(tr_ nopkgs "No Nightfall $EXT packages in SHA256SUMS" "В SHA256SUMS нет пакетов Nightfall $EXT")" " ($PM)"
+	# GitHub Releases may replace '~' with '.' in asset names while SHA256SUMS keeps '~'.
+	while IFS= read -r f; do
+		[ -n "$f" ] && [ ! -f "$SRCDIR/$f" ] || continue
+		alt=$(printf '%s' "$f" | tr '~' '.')
+		[ "$alt" != "$f" ] && [ -f "$SRCDIR/$alt" ] && mv "$SRCDIR/$alt" "$SRCDIR/$f" || :
+	done < "$WORK/selection"
 	# Download remote packages listed in SHA256SUMS.
 	if [ -n "$URL" ]; then
 		while IFS= read -r f; do

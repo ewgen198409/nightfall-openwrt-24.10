@@ -165,7 +165,10 @@ found=0
 for f in $(find "$SDK_DIR/bin/packages" -type f -name "*$EXT" -size +0c | sort); do
 	case "$(basename "$f")" in
 		luci-theme-nightfall_*|luci-app-nightfall-monitor_*|nightfall-dns-observer_*|luci-i18n-nightfall-*)
-			cp "$f" "$OUT/"
+			# GitHub Releases replaces '~' with '.' in asset names; normalize now
+			# so published files always match SHA256SUMS and manifest.json.
+			dst=$(basename "$f" | tr '~' '.')
+			cp "$f" "$OUT/$dst"
 			found=$((found + 1)) ;;
 	esac
 done

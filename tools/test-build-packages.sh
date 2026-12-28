@@ -26,4 +26,8 @@ for req in luci-theme-nightfall luci-app-nightfall-monitor nightfall-dns-observe
 	[ -n "$hit" ] || { echo "Нет пакета $req ($EXT)" >&2; exit 1; }
 	count=$((count + 1))
 done
+if find "$OUT" -maxdepth 1 -type f -name '*~*' | grep -q .; then
+	echo "В именах файлов есть '~', который заменяется GitHub Releases" >&2
+	exit 1
+fi
 printf 'Пакетный набор проверен: %s обязательных пакетов, SHA256SUMS и manifest.json корректны.\n' "$count"
