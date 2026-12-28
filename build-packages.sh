@@ -110,6 +110,9 @@ else
 	fi
 	SDK_DIR=$(find "$WORK" -maxdepth 1 -mindepth 1 -type d -name 'openwrt-sdk-*' -print -quit)
 	[ -n "$SDK_DIR" ] && [ -x "$SDK_DIR/scripts/feeds" ] || die 'В распакованном SDK не найден scripts/feeds'
+	# The official SDK tarball ships feeds.conf.default but not the checked-out feeds.
+	( cd "$SDK_DIR" && ./scripts/feeds update -a && ./scripts/feeds install -a ) > "$WORK/feeds.log" 2>&1 ||
+		{ tail -n 40 "$WORK/feeds.log" >&2; die 'Не удалось обновить feeds SDK'; }
 fi
 
 # 2. Link the three Nightfall packages into the SDK without overwriting foreign files.
