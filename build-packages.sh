@@ -135,10 +135,13 @@ link_pkg nightfall-dns-observer
 # Select our packages in the SDK config (idempotent).
 for p in luci-theme-nightfall luci-app-nightfall-monitor nightfall-dns-observer \
          luci-i18n-nightfall-zh-cn luci-i18n-nightfall-monitor-zh-cn; do
-	if ! grep -Eq "^CONFIG_PACKAGE_$p=m$" "$SDK_DIR/.config"; then
+	if ! grep -Eq "^CONFIG_PACKAGE_$p=m$" "$SDK_DIR/.config" 2>/dev/null; then
 		printf 'CONFIG_PACKAGE_%s=m\n' "$p" >> "$SDK_DIR/.config"
 	fi
 done
+# A freshly downloaded SDK has no .config; defconfig completes it without menuconfig.
+make -C "$SDK_DIR" defconfig > "$WORK/defconfig.log" 2>&1 ||
+	{ tail -n 40 "$WORK/defconfig.log" >&2; die 'Не удалось подготовить .config SDK'; }
 
 printf 'Сборка пакетов (%s, %s)…\n' "$TARGET" "$EXT"
 build_log="$WORK/sdk-build.log"
