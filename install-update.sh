@@ -391,13 +391,16 @@ ui_check_json() {
 backup_configs() {
 	ts=$(date +%Y%m%d-%H%M%S)
 	BACKUP="$TMP/nightfall-preupdate-backup-$ts.tar.gz"
+	base=${ROOT:-/}
 	set --
 	for f in "$ROOT"/etc/nightfall-* "$ROOT"/etc/config/nightfall_relay_names; do
 		[ -e "$f" ] || [ -L "$f" ] || continue
-		set -- "$@" "${f#"$ROOT"/}"
+		rel=${f#"$ROOT"/}
+		[ -n "$ROOT" ] || rel=${rel#/}
+		set -- "$@" "$rel"
 	done
 	if [ "$#" -gt 0 ]; then
-		( cd "$ROOT" && tar -czf "$BACKUP" "$@" ) ||
+		( cd "$base" && tar -czf "$BACKUP" "$@" ) ||
 			die "$(tr_ backupfail 'Cannot create config backup' 'Не удалось создать резервную копию настроек')"
 		printf '%s: %s\n' "$(tr_ backup 'Backup' 'Резервная копия')" "$BACKUP"
 		state checking 25 "Резервная копия сохранена"
