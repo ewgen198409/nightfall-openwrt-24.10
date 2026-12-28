@@ -141,8 +141,8 @@ pkg_from_file() {
 	printf '%s' "${1##*/}" | sed 's/\.ipk$//; s/\.apk$//; s/_.*$//; s/-[0-9].*$//'
 }
 ver_from_file() {
-	printf '%s' "${1##*/}" | sed 's/\.ipk$//; s/\.apk$//' |
-		sed -n 's/.*[^0-9]\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*[A-Za-z0-9._-]*\).*/\1/p' | head -n1
+	printf '%s\n' "${1##*/}" | sed 's/\.ipk$//; s/\.apk$//' |
+		sed -n 's/^.*[_-]\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*[A-Za-z0-9.~+-]*\).*/\1/p' | head -n1
 }
 ext_needed() { [ "$PM" = apk ] && printf '.apk' || printf '.ipk'; }
 

@@ -220,8 +220,8 @@ pkg_from_file() {
 	printf '%s' "${1##*/}" | sed 's/\.ipk$//; s/\.apk$//; s/_.*$//; s/-[0-9].*$//'
 }
 ver_from_file() {
-	printf '%s' "${1##*/}" | sed 's/\.ipk$//; s/\.apk$//' |
-		sed -n 's/.*[^0-9]\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*[A-Za-z0-9._-]*\).*/\1/p' | head -n1
+	printf '%s\n' "${1##*/}" | sed 's/\.ipk$//; s/\.apk$//' |
+		sed -n 's/^.*[_-]\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*[A-Za-z0-9.~+-]*\).*/\1/p' | head -n1
 }
 ext_needed() { [ "$PM" = apk ] && printf '.apk' || printf '.ipk'; }
 
@@ -463,6 +463,9 @@ verify_installed() {
 		p=$(pkg_from_file "$f"); want=$(ver_from_file "$f"); got=$(pkg_version "$p")
 		[ -n "$got" ] || die "$(tr_ verifymissing 'Package not installed after update' 'Пакет не установлен после обновления'): $p"
 		if [ -n "$want" ] && [ "$got" != "$want" ]; then
+			wcore=$(printf '%s' "$want" | awk -F'[.~-]' '{ print $1"."$2"."$3 }')
+			gcore=$(printf '%s' "$got" | awk -F'[.~-]' '{ print $1"."$2"."$3 }')
+			[ "$wcore" = "$gcore" ] && continue
 			printf '%s %s: %s %s, %s %s\n' "$(tr_ warn 'WARNING:' 'ВНИМАНИЕ:')" "$p" \
 				"$(tr_ expected 'expected' 'ожидалось')" "$want" "$(tr_ got 'got' 'получено')" "$got"
 		fi
