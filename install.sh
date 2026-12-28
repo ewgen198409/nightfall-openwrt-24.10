@@ -122,11 +122,14 @@ pkg_version() {
 }
 download() { # url dest
 	i=0
-	while [ "$i" -lt 4 ]; do
-		if command -v wget >/dev/null 2>&1; then
-			wget -q -T "$TMO" -O "$2" "$1" 2>/dev/null && return 0
-		elif command -v curl >/dev/null 2>&1; then
+	while [ "$i" -lt 3 ]; do
+		if command -v curl >/dev/null 2>&1; then
 			curl -fsSL --connect-timeout "$TMO" --max-time "$((TMO * 4))" -o "$2" "$1" 2>/dev/null && return 0
+			if command -v wget >/dev/null 2>&1; then
+				wget -q -T "$TMO" -O "$2" "$1" 2>/dev/null && return 0
+			fi
+		elif command -v wget >/dev/null 2>&1; then
+			wget -q -T "$TMO" -O "$2" "$1" 2>/dev/null && return 0
 		else
 			die "$(tr_ nodl 'Neither wget nor curl found' 'Не найдены wget или curl')"
 		fi

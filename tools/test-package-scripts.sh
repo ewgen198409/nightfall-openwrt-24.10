@@ -208,9 +208,9 @@ cat > "$WORK/bin/wget" <<'WGET'
 dest=; url=
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    -O) dest=$2; shift 2 ;;
-    -T) shift 2 ;;
-    -q) shift ;;
+    -O|-o) dest=$2; shift 2 ;;
+    -T|--connect-timeout|--max-time) shift 2 ;;
+    -q|-f|-s|-S|-L) shift ;;
     *) url=$1; shift ;;
   esac
 done
@@ -221,6 +221,7 @@ case "$url" in
 esac
 WGET
 chmod 755 "$WORK/bin/wget"
+cp "$WORK/bin/wget" "$WORK/bin/curl"; chmod 755 "$WORK/bin/curl"
 for f in luci-theme-nightfall_2.0_all.ipk luci-app-nightfall-monitor_2.0_all.ipk nightfall-dns-observer_1.0.0-r2_x86_64.ipk luci-theme-nightfall-9.9_all.apk; do
   printf 'v2:%s\n' "$f" > "$WORK/assets/$f"
 done
