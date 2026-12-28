@@ -135,27 +135,33 @@ rm "$T/fail-restart"
 assert_ok "$(NF_NORESTART= NF_DNS_INIT="$T/dns-init" apps disable)"
 [ ! -e "$NF_PREV" ]; grep -qx APPS=0 "$NF_CONF"
 echo "ok: service restart failures preserve the snapshot for retry"
-# Exercise the exact uninstall guard without running any uninstall side effects.
-eval "$(sed -n '/^restore_dns_before_uninstall() {$/,/^}$/p' uninstall.sh)"
+# Exercise the exact uninstall DNS restore guard without running uninstall side effects.
+eval "$(sed -n '/^restore_dns() {$/,/^}$/p' uninstall.sh)"
+tr_() { printf '%s' "$3"; }
+die() { return 1; }
+say() { :; }
 cat > "$T/legacy" <<'LEGACY'
 #!/bin/sh
+[ "$1" = dns-restore-version ] && { echo 1; exit 0; }
 [ "$1" != disable ] || touch "$T/legacy-called"
-exit 0
+echo '{"ok":true}'
 LEGACY
 chmod +x "$T/legacy"
+ROOT=; APPS_BIN="$T/legacy"; APPS_PREV="$NF_PREV"
 active
-if restore_dns_before_uninstall "$NF_PREV" "$T/legacy"; then exit 1; fi
-echo /var/log/custom > "$T/logfacility"
-restore_dns_before_uninstall "$NF_PREV" "$T/legacy"
+restore_dns
+[ ! -e "$T/legacy-called" ]
 active; snapshot
-! restore_dns_before_uninstall "$NF_PREV" "$T/legacy"
-[ ! -e "$T/legacy-called" ]; [ -f "$NF_PREV" ]
+restore_dns
+[ -e "$T/legacy-called" ]; [ -f "$NF_PREV" ]
 touch "$T/fail-config"
-! restore_dns_before_uninstall "$NF_PREV" "$L/nightfall-apps"
+APPS_BIN="$L/nightfall-apps"
+! restore_dns
 [ -f "$NF_PREV" ]
 rm "$T/fail-config"
-restore_dns_before_uninstall "$NF_PREV" "$L/nightfall-apps"
-[ ! -e "$NF_PREV" ]
+APPS_BIN="$T/legacy"
+restore_dns
+[ -f "$NF_PREV" ]
 for f in /etc/nightfall-apps.list /etc/nightfall-apps.prev; do
 	grep -Fxq "$f" luci-app-nightfall-monitor/root/lib/upgrade/keep.d/nightfall-monitor
 done

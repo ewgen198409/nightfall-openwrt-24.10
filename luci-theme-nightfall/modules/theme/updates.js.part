@@ -38,18 +38,13 @@
 			verInfo = d && typeof d.version === 'string' ? d : null; paintVer(); checkWhatsNew(); loginCheck();
 		}).catch(function () { /* без версии просто не показываем */ });
 	}
-	/* Номер последнего релиза берём сначала из latest.json в репозитории (raw.githubusercontent.com, лимитов нет;
-	 * файл обновляет сборка релиза), а если не вышло — из API GitHub (у него лимит 60 запросов в час на адрес). */
+	/* Доставка пакетная, без GitHub Releases: актуальную версию берём из version.json
+	 * в ветке main (raw.githubusercontent.com, без лимитов API). */
 	function getLatestTag() {
 		function ok(t) { return typeof t === 'string' && /^v?\d+(\.\d+){0,2}$/.test(t) ? t : ''; }
-		return window.fetch('https://raw.githubusercontent.com/' + REPO + '/main/latest.json?' + Math.floor(Date.now() / 300000), { cache: 'no-store' })
+		return window.fetch('https://raw.githubusercontent.com/' + REPO + '/main/luci-theme-nightfall/htdocs/luci-static/nightfall/version.json?' + Math.floor(Date.now() / 300000), { cache: 'no-store' })
 			.then(function (r) { if (!r.ok) throw new Error('raw'); return r.json(); })
-			.then(function (d) { var t = ok(d && d.version); if (!t) throw new Error('raw-tag'); return t; })
-			.catch(function () {
-				return window.fetch('https://api.github.com/repos/' + REPO + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' })
-					.then(function (r) { if (!r.ok) throw new Error('api'); return r.json(); })
-					.then(function (d) { var t = ok(d && d.tag_name); if (!t) throw new Error('api-tag'); return t; });
-			});
+			.then(function (d) { var t = ok(d && d.version); if (!t) throw new Error('raw-version'); return t; });
 	}
 	function checkUpdate(manual, announce) {
 		if (!window.fetch) return;
@@ -60,7 +55,7 @@
 			if (manual && refs.updNote && !updAvail()) { refs.updNote.textContent = tr('Установлена последняя версия (%s).').format(/^v/i.test(tag) ? tag : 'v' + tag); refs.updNote.classList.remove('bad'); }
 		}).catch(function () {
 			if (announce) offerUpdate(false);
-			if (manual && refs.updNote) { refs.updNote.textContent = tr('Не удалось проверить: GitHub не ответил или исчерпан лимит запросов. Попробуйте позже.'); refs.updNote.classList.add('bad'); }
+			if (manual && refs.updNote) { refs.updNote.textContent = tr('Не удалось проверить версию в репозитории. Попробуйте позже.'); refs.updNote.classList.add('bad'); }
 		});
 	}
 

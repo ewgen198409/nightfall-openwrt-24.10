@@ -1,0 +1,71 @@
+name: Build Nightfall packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: OpenWrt target / package format
+        required: true
+        default: 24.10-x86_64
+        type: choice
+        options:
+          - 24.10-x86_64
+          - 25.12-mediatek-filogic
+      version:
+        description: Version label for manifest.json (empty = from version.json)
+        required: false
+        type: string
+      jobs:
+        description: Parallel SDK make jobs
+        required: true
+        default: '2'
+        type: choice
+        options:
+          - '2'
+          - '4'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  packages:
+    name: ${{ inputs.target }} · ${{ inputs.version || 'auto' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 20
+
+      - name: Install SDK host tools
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential clang flex bison gawk gettext libncurses-dev \
+            libssl-dev python3-setuptools rsync unzip zstd file
+
+      - name: Build IPK/APK packages
+        env:
+          TARGET: ${{ inputs.target }}
+          VERSION: ${{ inputs.version }}
+          JOBS: ${{ inputs.jobs }}
+          OUT: ${{ github.workspace }}/dist/packages
+        run: sh build-packages.sh
+
+      - name: Verify package layout
+        env:
+          TARGET: ${{ inputs.target }}
+        run: sh tools/test-build-packages.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nightfall-packages-${{ inputs.target }}-${{ inputs.version || github.run_number }}
+          path: dist/packages/
+          if-no-files-found: error
+          retention-days: 14

@@ -61,4 +61,4 @@ sh tools/test-persist.sh
 node tools/test-monitor-device-identity.js
 ```
 
-Сборки GitHub используют [закреплённый компилятор OpenWrt](../tools/build-dns-observer-target.sh) для MediaTek Filogic. Проверки охватывают CNAME, TTL, истечение записей, общие CDN, конфликты адресов, смену IPv6, запуск и хранение истории.
+Пакет Observer собирается через [сборку пакетов](../build-packages.sh) с закреплённым OpenWrt SDK для выбранной цели (включая `x86_64` и `mediatek/filogic`). Проверки охватывают CNAME, TTL, истечение записей, общие CDN, конфликты адресов, смену IPv6, запуск и хранение истории.

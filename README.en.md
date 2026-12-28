@@ -8,25 +8,24 @@
 
 <p align="center"><strong>A modern LuCI theme and a monitoring hub for your home router</strong></p>
 
-[**Download stable release**](https://github.com/Nikolai752/nightfall-openwrt/releases/latest) · [**Installation**](#installation) · [**Documentation**](docs/README.md) · [**Changelog**](CHANGELOG.md) · [**Report an issue**](https://github.com/Nikolai752/nightfall-openwrt/issues/new/choose)
+[**Build packages**](#building-packages) · [**Installation**](#installation) · [**Documentation**](docs/README.md) · [**Changelog**](CHANGELOG.md) · [**Report an issue**](https://github.com/Nikolai752/nightfall-openwrt/issues/new/choose)
 
 <p align="center">
-  <a href="https://github.com/Nikolai752/nightfall-openwrt/releases/latest"><img alt="Download Nightfall" src="https://img.shields.io/badge/Download%20Nightfall-2563eb?style=for-the-badge&logo=github&logoColor=white"></a>
+  <a href="#installation"><img alt="Install Nightfall" src="https://img.shields.io/badge/Install%20Nightfall-2563eb?style=for-the-badge&logo=github&logoColor=white"></a>
   <a href="#screenshots"><img alt="Screenshots" src="https://img.shields.io/badge/Screenshots-475569?style=for-the-badge&logo=openwrt&logoColor=white"></a>
   <a href="https://pay.cloudtips.ru/p/7e7fa6da"><img alt="Support the author — CloudTips" src="https://img.shields.io/badge/Support%20the%20author-b45309?style=for-the-badge"></a>
 </p>
 
 <p align="center">Nightfall is free and open source. If you find it useful, you can support my work through CloudTips or leave a star on GitHub.<br><a href="#support-the-project">Support the project</a> · <a href="https://github.com/Nikolai752/nightfall-openwrt/stargazers">Star on GitHub</a></p>
 
-[![Latest Release](https://img.shields.io/github/v/release/Nikolai752/nightfall-openwrt?style=flat-square&color=0078d4&label=release)](https://github.com/Nikolai752/nightfall-openwrt/releases)
-[![Downloads](https://img.shields.io/github/downloads/Nikolai752/nightfall-openwrt/total?style=flat-square&label=downloads)](https://github.com/Nikolai752/nightfall-openwrt/releases)
 [![Views](https://gitviews.com/repo/Nikolai752/nightfall-openwrt.svg?style=flat-square&label=views&label-color=%23555&color=%2310B981)](https://github.com/Nikolai752/nightfall-openwrt)
 [![Stars](https://img.shields.io/github/stars/Nikolai752/nightfall-openwrt?style=flat-square&label=stars)](https://github.com/Nikolai752/nightfall-openwrt/stargazers)
 
+[![OpenWrt 24.10](https://img.shields.io/badge/OpenWrt-24.10-00a3b5?style=flat-square&logo=openwrt)](https://openwrt.org)
 [![OpenWrt 25.12](https://img.shields.io/badge/OpenWrt-25.12-00a3b5?style=flat-square&logo=openwrt)](https://openwrt.org)
 [![Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-green?style=flat-square)](LICENSE)
 
-A LuCI theme in the style of Windows 11 and Liquid Glass, plus a **Resource Monitor** page with history, charts, traffic accounting by device and by application, Telegram notifications and one-click updates. For **OpenWrt 25.12**. The installer checks for `base64` and installs `coreutils-base64` if the BusyBox applet is missing; `curl` is needed only for updates and Telegram.
+A LuCI theme in the style of Windows 11 and Liquid Glass, plus a **Resource Monitor** page with history, charts, traffic accounting by device and by application, Telegram notifications and package-based updates. Supports **OpenWrt 24.10** (`.ipk` packages, `opkg`) and **OpenWrt 25.12** (`.apk` packages, `apk`): dependencies such as `coreutils-base64` are resolved by the package manager, while `curl` is needed for the Telegram bot and HTTP package downloads.
 
 > **Language note.** The theme and Resource Monitor currently include Russian and Simplified Chinese (`zh_Hans`) translations, but the Overview dashboard and Resource Monitor interface are not yet translated into English. We are looking for volunteers to help with the English UI translation; contributions are welcome via [Issues](https://github.com/Nikolai752/nightfall-openwrt/issues). Standard LuCI pages (Network, Firewall, etc.) continue to use the translations supplied by LuCI. To switch to Simplified Chinese, use System → System → Language and Style after installation; installation registers `zh_cn` but does not change the selected language automatically.
 
@@ -45,7 +44,7 @@ A LuCI theme in the style of Windows 11 and Liquid Glass, plus a **Resource Moni
 | **📱 Mobile experience** | Responsive pages, quick actions and settings. |
 | **🛠 Diagnostics** | Network checks, event log and internet access controls. |
 
-Target platform: OpenWrt 25.12 with LuCI. Lite mode and external history storage are available. The UI supports Russian and Simplified Chinese; English UI localization is not yet complete.
+Target platforms: OpenWrt 24.10 and 25.12 with LuCI, delivered as IPK/APK packages. Lite mode and external history storage are available. The UI supports Russian and Simplified Chinese; English UI localization is not yet complete.
 
 [Device compatibility and test reports](docs/compatibility/README.md) · [Media kit and screenshots](docs/media/README.md) · [Contributing](CONTRIBUTING.md)
 
@@ -98,7 +97,9 @@ Target platform: OpenWrt 25.12 with LuCI. Lite mode and external history storage
 - A "System → Nightfall: all elements" page with every button, form, table and notification, to check the look quickly on phone and desktop.
 
 **Overview**
-- "Now" strip: internet, WAN traffic, CPU, temperature, memory. Tiles expand into charts for an hour, a day or a week.
+- "Now" strip: internet, WAN traffic, CPU, temperature, memory, and optionally connections, uptime and Wi-Fi client count. Tiles expand into charts for an hour, a day, a week, a month and 3 months.
+- **One-click layouts:** "Standard" (internet, traffic, CPU, temperature, memory; default), "Home" (internet, traffic, daily traffic, clients, uptime, temperature), "Minimal" (internet, traffic, CPU in two columns) and "Admin" (12 tiles in two even rows).
+- Tiles: internet, WAN traffic, CPU, temperature, memory, connections, uptime, Wi-Fi clients, packet loss, Wi-Fi signal, daily traffic, storage. Each opens a chart for an hour, a day, a week, a month and 3 months, or details. Which tiles to show and in which order is set in Personalization → Overview.
 - Cards: router health, Wi-Fi clients and signal level, event feed, top devices by traffic, **traffic by application**, quick actions. Cards can be dragged, pinned and hidden; on wide screens they use two columns.
 - **Wi-Fi now:** select a repeater name for its clients, or a device’s avatar for its history. Pick a signal sample from the past hour or a traffic bar from the past 24 hours to read the time and values; download and upload are separate. A client behind a repeater shows the router-to-repeater signal, not the client’s signal. Charts refresh only while the panel is open.
 - Expand a row in LuCI’s Associated Stations list for details. On phones, active DHCP and DHCPv6 leases show addresses and expiry without rows of empty fields. The Network → Wireless and DHCP configuration pages are unchanged.
@@ -241,85 +242,117 @@ You can also help without donating: [report an issue](https://github.com/Nikolai
 
 ## Installation
 
-SSH access to the router is required.
+SSH access to the router is required. Nightfall is delivered **only as packages**: `luci-theme-nightfall`, `luci-app-nightfall-monitor` and `nightfall-dns-observer` in `.ipk` format (OpenWrt 24.10, `opkg`) or `.apk` format (OpenWrt 25.12, `apk`). Package signing and `usign` are not required: set integrity is verified with `SHA256SUMS`, and contents and version are described in `manifest.json`.
 
-**Install or update with one command** (the router must be able to reach GitHub):
-```sh
-wget -qO- https://raw.githubusercontent.com/Nikolai752/nightfall-openwrt/main/install-update.sh | sh
-```
-`usign` is required from the first installation. The installer uses its embedded key to verify the archive signature, checks the version and the SHA-256 of network downloads, and restores previous files if extraction fails.
+### Where to get packages
 
-**One command via mirrors, including China.** Copy this command from a trusted README. It pins the SHA-256 of `install.sh`, which verifies the signature of `install-update.sh` before running it. Requires a stable release from v1.30.34 onward.
+**Local build with an existing OpenWrt SDK** (the SDK must match your router's OpenWrt version and target):
+
 ```sh
-( d=$(mktemp -d) || exit 1; f="$d/install.sh"; trap 'rm -f "$f"; rmdir "$d"' EXIT; for m in gh-proxy.com ghproxy.net; do wget -q -T 15 -O "$f" "https://$m/https://raw.githubusercontent.com/Nikolai752/nightfall-openwrt/main/install.sh" && [ "$(sha256sum "$f" | cut -d' ' -f1)" = 8f3ca1bca6f26c36d49f6986e46f0ef6bb16976b781d81d9e3c291901f8f19c6 ] && { sh "$f"; exit $?; }; done; echo 'Nightfall bootstrap verification failed' >&2; exit 1 )
+SDK=/path/to/openwrt-sdk sh build-packages.sh
 ```
 
-If `wget` cannot handle HTTPS:
-```sh
-curl -fsSL https://raw.githubusercontent.com/Nikolai752/nightfall-openwrt/main/install-update.sh | sh
-```
-Install certificates if needed: `apk add curl ca-bundle`.
+The result is `dist/packages/` with `*.ipk` **or** `*.apk`, `SHA256SUMS` and `manifest.json`.
 
-Options go after `sh -s --`, for example `... | sh -s -- --activate`.
+**Manual build in GitHub Actions:** Actions → **“Build Nightfall packages”** → **Run workflow** → choose `target` (`24.10-x86_64` or `25.12-mediatek-filogic`), optionally set `version` and `jobs` → run → download and unpack the artifact containing `dist/packages`. There are no automatic push/tag builds or GitHub Releases, and no signing secret. Details: [package build process](docs/release-process.en.md).
+
+Verify the checksums before copying to the router:
+
+```sh
+sha256sum -c SHA256SUMS
+```
+
+### Install with the script
+
+Copy the `packages` directory to the router (for example `/tmp/packages`) and run:
+
+```sh
+sh install.sh --dir ./packages [--activate] [--apps] [--yes]
+```
+
+Instead of a local directory you can provide an HTTP directory with packages and `SHA256SUMS`:
+
+```sh
+sh install.sh --url http://<host>/nightfall/packages [--activate] [--apps] [--yes]
+```
+
+The script verifies `SHA256SUMS`, shows the package-manager plan and installs via `opkg` (24.10) or `apk` (25.12).
 
 | Option | Description |
 | --- | --- |
+| `--dir PATH` | local directory with packages, `SHA256SUMS` and `manifest.json` |
+| `--url BASE_URL` | HTTP directory with packages and `SHA256SUMS` |
+| `--check` | inspect packages and plan without changing anything |
+| `--yes` | skip confirmation prompts |
 | `--activate` | make Nightfall the default theme immediately |
-| `--check` | show installed and latest stable versions without installing |
-| `--force` | reinstall the installed version |
-| `--list` | list recently published versions |
-| `--version vX.Y.Z` | install a specific published tag |
-| `--file PATH` | install a local archive |
-| `--allow-downgrade` | allow rollback with `--version` or `--file`. `--force` alone cannot downgrade |
+| `--apps` | enable full application accounting (`APPS=1`, `LITE=0`) and DNS Observer |
 
-**Offline update.** Copy all five assets from the same [stable release](https://github.com/Nikolai752/nightfall-openwrt/releases/latest) to the router.
+### Direct package-manager install
+
+**OpenWrt 24.10 (`opkg`, `.ipk`):**
+
 ```sh
-scp -O nightfall-root.tar.gz nightfall-root.tar.gz.sha256 nightfall-root.tar.gz.sig install-update.sh install-update.sh.sig root@192.168.1.1:/tmp/
+cd /tmp/packages
+sha256sum -c SHA256SUMS
+opkg update
+opkg install ./luci-theme-nightfall*.ipk ./luci-app-nightfall-monitor*.ipk ./nightfall-dns-observer*.ipk
 ```
-Verify **before installing**:
+
+**OpenWrt 25.12 (`apk`, `.apk`):**
+
 ```sh
-cd /tmp &&
-usign -V -m install-update.sh -p /etc/nightfall-release.pub -x install-update.sh.sig &&
-sha256sum -c nightfall-root.tar.gz.sha256 &&
-usign -V -m nightfall-root.tar.gz -p /etc/nightfall-release.pub -x /tmp/nightfall-root.tar.gz.sig &&
-sh /tmp/install-update.sh --file /tmp/nightfall-root.tar.gz --activate
+cd /tmp/packages
+sha256sum -c SHA256SUMS
+apk add --allow-untrusted ./luci-theme-nightfall*.apk ./luci-app-nightfall-monitor*.apk ./nightfall-dns-observer*.apk
 ```
-Stop on any error. Both `--file` and automatic archive discovery require the adjacent `.sig` file.
 
-PR builds use a disposable key. Only use their matching installer from the same trusted Actions run. After installation, log out of LuCI and log in again, then press `Ctrl+F5`. Without `--activate`, select Nightfall under **System → System → Language and Style**.
+Locally built `.apk` packages are not signed by a repository, so `--allow-untrusted` is required. Dependencies (`luci-base`, `coreutils-base64`, `curl`, `ip-full`, etc.) are resolved by the package manager from configured feeds.
 
-See the [release process](docs/release-process.en.md).
+After installation, log out of LuCI, sign in again and press `Ctrl+F5`. Without `--activate`, select the theme under **System → System → Language and Style**. For full application accounting enable `APPS=1`, `LITE=0` in monitor settings: when `/usr/sbin/nightfall-dns-observer` is present, the collector starts Observer on `aarch64`/`arm64` and `x86_64`.
+
+See also [install paths for firmware builders](docs/PACKAGED-INSTALLS.en.md) and the [package build process](docs/release-process.en.md).
 
 ## Updating
 
-Use the same command as for installation. Your settings are kept. If the version is already the latest, the script says so (`--force` reinstalls).
+Updates use the same package delivery; settings in `/etc/nightfall-*` are kept. Copy the new `packages` directory to the router and run:
+
+```sh
+sh install-update.sh --dir ./packages [--check|--yes]
+```
+
+`--check` shows versions and the plan without changes; `--yes` applies the update without prompting. `--url BASE_URL` is also supported for an HTTP directory containing `SHA256SUMS`. The script verifies `SHA256SUMS` and uses `opkg` (24.10) or `apk` (25.12). Direct updates use the same `opkg install` / `apk add --allow-untrusted` commands as installation. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ### Updating from the interface
 
-LuCI and Telegram verify the archive with the same embedded key and attempt rollback if extraction fails. Afterwards the session restarts. Sign in again in the same browser to see the “What’s new” dialog with entries from `CHANGELOG.md`; it is acknowledged only when you press “Got it”. A clean install does not show this dialog. If the changelog cannot be loaded, the theme retries on the next sign-in.
-
-By default, the installer downloads the archive from GitHub and `gh-proxy.com` in parallel. If neither source provides a valid archive, it tries `ghproxy.net`. After verification, the installer caches the working mirror in `/tmp` and prefers it on the next download. Set `NF_MIRRORS` to override the list. Version checks use the direct GitHub API and signed `latest.json`. Mirrors may delay discovery of a new release.
-
-The available downloader depends on the installation method and environment (`curl`, `uclient-fetch`, or `wget`); `usign` is required for signature verification and is already present in OpenWrt 25.12.
-
-**SSH installer language.** Since v1.32.1, help, progress, errors and recovery instructions are available in Russian, English and Simplified Chinese. The installer checks LuCI first, then the SSH session locale. To override the language, add `--lang ru`, `--lang en` or `--lang zh-cn`.
-
-> **Nightfall preinstalled as APKs?** Starting with 1.32.0, you can switch once to signed TAR updates over SSH. Future updates are available through LuCI, SSH or Telegram. Existing TAR installations can update as usual.
-
-For offline rollback you need the original signed APKs. Without them, a separate mode requires terminal confirmation and cannot restore APKs. Back up settings and history off-device first. Migration from opkg is unsupported. [Migration and recovery guide](docs/PACKAGED-INSTALLS.en.md) · [Changelog](CHANGELOG.md).
+After an update the LuCI session restarts. Sign in again in the same browser to see the “What’s new” dialog with entries from `CHANGELOG.md` (acknowledged with “Got it”; not shown on a clean install). If the changelog cannot be loaded, the theme retries on the next sign-in.
 
 ## Uninstalling
 
-Directly on the router (over SSH), one command:
+Directly on the router over SSH, from the directory containing the script:
+
 ```sh
-wget -qO- https://raw.githubusercontent.com/Nikolai752/nightfall-openwrt/main/uninstall.sh | sh
+sh uninstall.sh [--theme-only|--wipe] [--yes]
 ```
-The script switches back to the default theme and removes everything: the theme, the resource monitor, the bot, the history collector, menu entries (including "Nightfall: all elements"), rpcd permissions, LuCI settings entries and caches. Your settings (`/etc/nightfall-*`) are kept so a reinstall restores everything. Options (after `sh -s --`):
 
-- `--wipe` delete everything, including settings, device lists, the journal and the bot token;
-- `--theme-only` only switch back to the default theme and leave the files.
+Before removal the script restores the saved dnsmasq snapshot, switches back to the default theme, stops services and removes the packages (`opkg remove` on 24.10, `apk del` on 25.12), menu entries, rpcd permissions, LuCI settings and caches. Settings in `/etc/nightfall-*` **are kept** so a reinstall restores everything.
 
-If a snapshot of the original dnsmasq settings exists, a full uninstall first checks that they can be restored. On failure it leaves the snapshot and Nightfall files in place. Do not delete the snapshot by hand; see [how to retry](docs/traffic-accounting.en.md).
+| Option | Description |
+| --- | --- |
+| `--theme-only` | restore the default theme only; keep packages and files |
+| `--wipe` | also remove `/etc/nightfall-*`, device lists, journal and bot token |
+| `--yes` | skip confirmation prompts |
+
+Back up `/etc/nightfall-*` off the router before using `--wipe`. If a snapshot of the previous dnsmasq settings exists, full uninstall verifies its restoration first; on failure Nightfall files and the snapshot are left in place. Do not delete the snapshot by hand: [how to retry](docs/traffic-accounting.en.md).
+
+Package-manager equivalent (without dnsmasq snapshot restore and LuCI cache cleanup):
+
+```sh
+# OpenWrt 24.10
+opkg remove luci-app-nightfall-monitor luci-theme-nightfall nightfall-dns-observer
+
+# OpenWrt 25.12
+apk del luci-app-nightfall-monitor luci-theme-nightfall nightfall-dns-observer
+```
 
 If LuCI will not open at all: `uci set luci.main.mediaurlbase=/luci-static/bootstrap; uci commit luci`.
 
@@ -339,12 +372,13 @@ v1.31.2 adds [optional client name lookup for Nightfall Relay](docs/relay-client
 
 ## Requirements and compatibility
 
-- **Target platform — OpenWrt 25.12 with LuCI.** Compatibility with 23.05 and 24.10 is unconfirmed because LuCI templates and menus may differ. Versions 21.02 and earlier are unsupported.
-- **Architecture:** the LuCI interface is architecture-independent. The universal TAR ships an optional static AArch64 DNS Observer. The current Collector starts Observer automatically only when `uname -m` is `aarch64` or `arm64` and full application accounting is enabled. Even a separately compiled native Observer on another architecture is not started automatically; that integration needs separate changes and testing.
-- **Storage:** before installation, check `df -h /overlay /tmp` for room for the unpacked release and temporary installation files. Flash capacity alone does not determine free space.
+- **Target platforms — OpenWrt 24.10 and 25.12 with LuCI.** `.ipk` packages (`opkg`) are built for 24.10 and `.apk` packages (`apk`) for 25.12; 24.10 overview compatibility is implemented in `nightfall-overview.js`. Compatibility with 23.05 is unconfirmed; 21.02 and earlier are unsupported. Do not mix packages from different OpenWrt branches.
+- **Architecture:** theme and monitor are architecture-independent — packages are built by the SDK for the required target. DNS Observer supports `aarch64`/`arm64` and `x86_64`: the collector starts `/usr/sbin/nightfall-dns-observer` in full mode (`APPS=1`, `LITE=0`) on these architectures.
+- **Storage:** before installation, check `df -h /overlay /tmp` for room for packages and temporary files. Flash capacity alone does not determine free space.
 - **RAM:** history is kept in `/tmp`. On routers with 64 MB or less it takes a noticeable share of memory.
 - **Temperature** is read from `/sys/class/thermal` and `/sys/class/hwmon`. If a model has no such sensors, temperature will not be shown; everything else works.
 - **Per-device traffic accounting** requires `nf_conntrack` (see "Configuration").
+- **HTTP package downloads (`--url`) and the Telegram bot** require `curl`; set integrity uses `SHA256SUMS` (`sha256sum`). Package signatures and `usign` are not required.
 - **Name synchronization only:** a verified native WDS peer, certificate-validated HTTPS and patched rpcd are required; `openssl` is needed for source setup. Native checks cover OpenWrt 25.12.6 and 25.12.7. Basic WDS display has no such requirements.
 
 ## Status
@@ -355,21 +389,28 @@ If you installed the theme on another router, please tell us in [Issues](https:/
 
 ## Repository layout
 
-- `luci-theme-nightfall/`: the theme (CSS, JS, templates).
-- `luci-app-nightfall-monitor/`: the monitor, history collector, per-application accounting, Telegram bot, updater, menu and access rights.
-- `CHANGELOG.md` — release notes (shown after an update).
-- `install-update.sh` (install and update), `install.sh` (wrapper), `uninstall.sh`: install, update, uninstall.
-- `build-release.sh`: builds `dist/nightfall-root.tar.gz`.
+- `luci-theme-nightfall/`: the theme (CSS, JS, templates, package Makefile).
+- `luci-app-nightfall-monitor/`: the monitor, history collector, per-application accounting, Telegram bot, menu, access rights, package Makefile.
+- `nightfall-dns-observer/`: passive DNS observer (`nightfall-dns-observer` package).
+- `build-packages.sh`: builds IPK/APK packages into `dist/packages/` using an OpenWrt SDK.
+- `install.sh`, `install-update.sh`, `uninstall.sh`: package install, update and uninstall on the router.
+- `.github/workflows/build.yml`: manual package build via `workflow_dispatch`.
+- `CHANGELOG.md` — release notes (shown after an update); `FAQ.md` — frequently asked questions; `docs/backup-restore.en.md` — backups; `docs/release-process.en.md` — package build process; `docs/PACKAGED-INSTALLS.en.md` — install paths for firmware builders.
 
-## Making a release
+## Building packages
 
-Releases are signed with a [usign](https://git.openwrt.org/project/usign.git) key. Create the key once on any router: `usign -G -c "Nightfall release key" -s nf.sec -p nf.pub`, put the contents of `nf.pub` into `luci-theme-nightfall/root/etc/nightfall-release.pub` and the contents of `nf.sec` into the repository secret `NIGHTFALL_SIGN_KEY` (Settings → Secrets and variables → Actions).
+Delivery is OpenWrt packages only (`*.ipk` for 24.10, `*.apk` for 25.12), built from the repository Makefiles with an OpenWrt SDK. Signed `nightfall-root.tar.gz`, `usign`, `latest.json` and the signing key are not used; tags and pushes to `main` publish nothing.
 
-The theme version lives in `luci-theme-nightfall/htdocs/luci-static/nightfall/version.json` (shown on the About page); keep it equal to the top entry of `CHANGELOG.md` before a release, `tools/check.sh` verifies this. The asset cache version (`?v=…` in `header.ut`) no longer needs a manual bump: `build-release.sh` stamps the release number into it.
+1. **Version.** The version in `luci-theme-nightfall/htdocs/luci-static/nightfall/version.json` should match the top section of `CHANGELOG.md`. Run the usual checks first (`sh tools/check.sh`).
+2. **Local build.** With an SDK matching your OpenWrt version and target:
+   ```sh
+   SDK=/path/to/openwrt-sdk sh build-packages.sh
+   ```
+   The result is `dist/packages/`: `*.ipk` or `*.apk`, `SHA256SUMS`, `manifest.json`.
+3. **Manual build in GitHub Actions.** Actions → **“Build Nightfall packages”** → **Run workflow** → choose `target` (`24.10-x86_64` or `25.12-mediatek-filogic`), optionally specify `version` and `jobs` → wait for completion → download and unpack the artifact with `dist/packages`. No signing secret is needed; no GitHub Release is created.
+4. **Verify the artifact.** In the unpacked directory run `sha256sum -c SHA256SUMS` and inspect `manifest.json` (version, target, package list). Then install or update using the instructions above (`--dir` / `--url` or `opkg`/`apk`).
 
-After merging the changes into `main`, create and push a `vX.Y.Z` tag. This triggers the Release workflow, which runs the full CI, validates the changelog, builds and signs `nightfall-root.tar.gz`, attaches the `.sha256` and `.sig` files, and updates `latest.json` for a stable release. Do not create a GitHub Release manually outside this workflow; see the [release process](docs/release-process.en.md) for details.
-
-The source tree already contains the expected symbolic links for theme variants and configuration files. `build-release.sh` preserves them when staging files, validates their targets, creates only missing links, and stops rather than overwriting a conflicting path. The signed TAR.GZ is the primary supported release and update format; APK packages are an additional manual-installation option and are not used by the standard installer or updater.
+Details and integrity checks: [package build process](docs/release-process.en.md).
 
 ## License and contributions
 

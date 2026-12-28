@@ -1,63 +1,68 @@
-# Nightfall release process
+# Building Nightfall packages
 
-**No publication:** `PO2LMO=$(sh tools/prepare-po2lmo.sh) sh tools/release-dry-run.sh HEAD` builds the committed source in scratch and validates the payload, SHA‑256 and current trilingual changelog. No installer, keys, tags or uploads. `sh tools/test-sdk-apk.sh --plan` lists the pinned SDK without downloading it. [Draft changes](audit-v1.31.0.md#english).
+Nightfall is delivered **only as OpenWrt packages**: `.ipk` for 24.10 (`opkg`) and `.apk` for 25.12 (`apk`). Signed `nightfall-root.tar.gz`, `usign`, `latest.json`, the `NIGHTFALL_SIGN_KEY` secret and automatic tag-triggered releases are not used.
 
-**Offline SDK source check:** `sh tools/test-sdk-apk.sh --check-source` compares the packaged updater byte for byte. Keep the root `install-update.sh` alongside the three package directories in a custom feed; the build does not download the installer.
+## 1. Preparation
 
-This document reflects the implementation in `.github/workflows/release.yml`, `.github/workflows/check.yml`, `.github/workflows/test-build.yml`, `build-release.sh`, and `tools/check-release.sh`.
+- The version in `luci-theme-nightfall/htdocs/luci-static/nightfall/version.json` should match the top section of `CHANGELOG.md`.
+- Run checks before building: `sh tools/check.sh` and `sh tools/test-package-scripts.sh`.
+- A local build needs an OpenWrt SDK matching your router's version and target, plus host tools (`make`, `tar`, `sha256sum`, `node`, `curl`, `zstd/unzstd`).
 
-## 1. Prepare changes
-1. Develop in a dedicated feature or release branch; do not push unfinished work directly to `main`.
-2. Open a PR targeting `main`. The PR runs the full checks in `check.yml` and builds a test archive through `test-build.yml`.
-3. The test ZIP pairs an archive signed with a disposable key and a matching installer. Use a stable release for routine installation.
-4. Inspect the test archive and test it on a router. Do not merge with failing CI or unverified network changes.
+## 2. Local build
 
-## 2. Version and documentation
-Before merging:
-- Update `luci-theme-nightfall/htdocs/luci-static/nightfall/version.json`.
-- Add a top section to root `CHANGELOG.md`: `## vX.Y.Z · Short description`, followed by at least one `- ...` item.
-- Use the same version in all three sections. Start in Russian, then add `### English` and `### 中文`, each followed by a `## vX.Y.Z · …` heading and a list of changes.
-- Synchronize Russian, English, and Chinese README/FAQ files when features, installation, or requirements change.
-- `build-release.sh` copies the root changelog to `luci-theme-nightfall/htdocs/luci-static/nightfall/CHANGELOG.md`; the copies must stay aligned.
+```sh
+SDK=/path/to/openwrt-sdk sh build-packages.sh
+```
 
-`tools/check-release.sh` validates the tag format, the first changelog heading, and the presence of change bullets.
+If `SDK` is omitted, the script downloads the official SDK for `TARGET` and verifies its checksum:
 
-For a name-lookup change, require `relay-names-native` on **both** OpenWrt 25.12.6 and 25.12.7. Review pairing/rollback instructions and `keep.d`; do not include a user's configuration, passwords, private keys or client identifiers in archives, sources, logs or screenshots. Test the previous release's updater with synthetic settings and distinguish that result from a physical-router test.
+```sh
+TARGET=24.10-x86_64 sh build-packages.sh            # .ipk, opkg
+TARGET=25.12-mediatek-filogic sh build-packages.sh  # .apk, apk
+```
 
-## 3. Merge and tag
-1. Confirm PR CI passes and the test build has been reviewed.
-2. Merge the PR into `main`. The release workflow verifies that the tagged commit is already in `origin/main`; a tag on an unmerged branch fails.
-3. Use `vMAJOR.MINOR.PATCH` for a stable release and a suffix such as `v1.30.7-rc.1` for a pre-release.
-4. Pushing a `v*` tag starts the Release workflow. Do not create a manual release that bypasses it.
+The script:
+1. assembles the generated theme and monitor module bundles (`modules/build.sh`) and verifies them;
+2. links `luci-theme-nightfall`, `luci-app-nightfall-monitor` and `nightfall-dns-observer` into the SDK without overwriting foreign files;
+3. runs `make package/nightfall/<package>/compile` for the three packages (i18n packages are built as LuCI subpackages);
+4. collects fresh `.ipk` **or** `.apk` files in `dist/packages/`, writes `SHA256SUMS` and `manifest.json`, and verifies checksums.
 
-## 4. Automated publication
-The Release workflow:
-1. Runs the complete reusable CI from `check.yml`.
-2. Validates CHANGELOG with `tools/check-release.sh`.
-3. Confirms the tag points to a commit already contained in `main`.
-4. Collects all three language blocks for the version. Builds the static AArch64 DNS Observer and checks its architecture.
-5. Runs `build-release.sh` to create the TAR.GZ and SHA-256 and set the archive version from the tag.
-6. Verifies `version.json`, compiled LuCI Chinese catalogs, and the archive/tag version match.
-7. Signs the archive, `install-update.sh` and `latest.json` with OpenWrt `usign` using GitHub Actions secret `NIGHTFALL_SIGN_KEY`, then verifies it with `luci-theme-nightfall/root/etc/nightfall-release.pub`.
-8. Publishes five assets — `nightfall-root.tar.gz`, `nightfall-root.tar.gz.sha256`, `nightfall-root.tar.gz.sig`, `install-update.sh`, `install-update.sh.sig`.
+Verify the result:
 
-Missing signing secrets or failed signature verification stop publication. **Never commit or share the private key; routers receive only the public key.**
+```sh
+sh tools/test-build-packages.sh
+( cd dist/packages && sha256sum -c SHA256SUMS )
+cat dist/packages/manifest.json
+```
 
-## 5. Stable release and pre-release
-- A tag without a hyphen, e.g. `v1.30.7`, is a stable release; the workflow updates `latest.json` + `latest.json.sig` on `main`.
-- A tag with a hyphen, e.g. `v1.30.7-rc.1`, is a Pre-release and does **not** update `latest.json`.
-- `version.json`, the tag, and the version inside the TAR.GZ must match.
+## 3. Manual build in GitHub Actions
 
-## 6. Post-release verification
+**Actions → “Build Nightfall packages” → Run workflow:**
 
-Compare LICENSE, NOTICE and musl-COPYRIGHT under `/usr/share/nightfall/licenses/` in the TAR.GZ with [LICENSE](../LICENSE), [NOTICE](../NOTICE) and [musl-COPYRIGHT](../LICENSES/musl-COPYRIGHT) at the release tag.
+| Input | Meaning |
+| --- | --- |
+| `target` | `24.10-x86_64` (`.ipk`) or `25.12-mediatek-filogic` (`.apk`) |
+| `version` | optional version label for `manifest.json` (defaults to `version.json`) |
+| `jobs` | parallel `make` jobs (`2` or `4`) |
 
-Check all five assets, successful `sha256sum -c`, successful `usign -V` with the public key, the version reported by the installer, and that `latest.json` changed only for a stable release. Then test the update on a router using the official installer. For offline updates, verify SHA-256 and SIG first; never extract the archive directly into `/`.
+The workflow runs **only on manual dispatch** (`workflow_dispatch`), needs no secrets, creates no GitHub Release and pushes nothing. The `dist/packages` directory is uploaded as an Actions artifact retained for 14 days.
 
-## 7. Test archive versus official release
-| Artifact | Contents | Signature | Purpose |
-| --- | --- | --- | --- |
-| PR / Actions test build | TAR.GZ + SHA-256 + SIG + install-update.sh | Disposable test key | CI and preliminary inspection |
-| Official GitHub Release | TAR.GZ + SHA-256 + SIG + install-update.sh + SIG | Yes | Installation and automatic updates |
+## 4. Install or update from the artifact
 
-Verify the test ZIP source and PR commit. Only the matching test installer uses the disposable public key. Installed clients require the release key for subsequent updates. When changing `install.sh`, refresh its SHA-256 in all three READMEs. Back up before testing.
+Unpack the artifact, copy the `packages` directory to the router and verify checksums:
+
+```sh
+sha256sum -c SHA256SUMS
+sh install.sh --dir ./packages [--activate] [--apps] [--yes]
+sh install-update.sh --dir ./packages [--check|--yes]
+```
+
+Or directly: `opkg install ./*.ipk` (24.10) / `apk add --allow-untrusted ./*.apk` (25.12). To remove Nightfall use `sh uninstall.sh [--theme-only|--wipe] [--yes]`.
+
+## 5. Post-build checks
+
+- `sha256sum -c SHA256SUMS` passes;
+- `manifest.json` contains version, target and package list;
+- on the router, `opkg status` / `apk info -e` lists all three core packages;
+- `/etc/init.d/nightfall-collector status` reports `running`;
+- with `APPS=1`, `LITE=0` and `/usr/sbin/nightfall-dns-observer` present, the `dns-observer` procd instance starts (check with `ubus call service list '{"name":"nightfall-collector"}'`).

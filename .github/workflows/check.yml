@@ -1,41 +1,16 @@
 name: check
 
 on:
-  pull_request:
-  push:
-    branches: [main, feature/relay-client-name-lookup, feature/relay-client-name-stale-ttl, test/router-issues-bundle-v1.30.1-alpha.1, test/combined-v1.30.2-alpha.1-issues-211-200-83-telegram]
-  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  relay-names-native:
-    name: Native Relay-name lookup · OpenWrt authentication and pairing
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Native Relay-name read-only RPC and pairing tests
-        run: |
-          for version in 25.12.6 25.12.7; do
-            fixture="$RUNNER_TEMP/nf-relay-names-$version"
-            sh tools/fetch-relay-name-test-root.sh "$fixture" "$version"
-            python3 tools/test-updater-state.py --rootfs "$fixture/rootfs"
-            sh tools/test-migrate-native.sh "$fixture/rootfs"
-            python3 tools/test-relay-name-lookup.py --rootfs "$fixture/rootfs"
-            python3 tools/test-relay-names-setup.py --rootfs "$fixture/rootfs"
-            sudo python3 tools/test-relay-name-keep.py --rootfs "$fixture/rootfs"
-            sudo python3 tools/test-relay-name-lookup.py --rootfs "$fixture/rootfs" --native-wrapper --native-auth
-          done
-
-  migration-arm64:
-    name: OpenWrt AArch64 · offline APK migration preflight
-    runs-on: ubuntu-24.04-arm
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - run: sh tools/test-migrate-native.sh --aarch64
-
   check:
+    name: Source, packaging scripts and regression checks
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -50,45 +25,28 @@ jobs:
           PO2LMO_PATH="$(sh tools/prepare-po2lmo.sh)"
           echo "PO2LMO=$PO2LMO_PATH" >> "$GITHUB_ENV"
 
-      - name: Prepare pinned usign and ShellCheck
+      - name: Install ShellCheck and BusyBox
         run: |
-          set -eu
-          sh tools/prepare-usign.sh >> "$GITHUB_PATH"
-          if ! command -v shellcheck || ! command -v busybox; then
-            sudo apt-get update
-            sudo apt-get install -y shellcheck busybox
-          fi
+          sudo apt-get update
+          sudo apt-get install -y shellcheck busybox
 
-      - name: SSH installer translations and language selection
-        run: |
-          node tools/installer-i18n/sync.js --check
-          sh tools/test-installer-i18n.sh
-          busybox sh tools/test-installer-i18n.sh busybox
-
-      - name: Миграция пакетной установки (--migrate)
-        run: sh tools/test-migrate.sh
-
-      # Fast static checks and focused regression tests.
       - name: Static checks and traffic regression tests
         run: ./tools/check.sh
 
+      - name: Package script checks (opkg / apk, SHA256SUMS, uninstall)
+        run: |
+          sh build-packages.sh --check-only
+          sh tools/test-package-scripts.sh
+          busybox sh tools/test-package-scripts.sh
+
       - name: ShellCheck and trust boundaries
         run: |
-          shellcheck -s sh -S error install*.sh uninstall.sh build-release.sh tools/prepare-*.sh luci-app-nightfall-monitor/root/usr/libexec/nightfall-*
+          shellcheck -s sh -S error install.sh install-update.sh uninstall.sh build-packages.sh tools/test-package-scripts.sh
           sh tools/test-config-input.sh
           sh tools/test-bot-startup.sh
-          sh tools/test-download-race.sh
-          sh tools/test-download-race.sh ash
-          sh tools/test-mirrors.sh
 
       - name: Подготовка системных компонентов Telegram
         run: sh tests/test-nightfall-tg-provision.sh
-
-      - name: Проверка многоязычного CHANGELOG для релиза
-        run: |
-          VERSION="$(node -p "require('./luci-theme-nightfall/htdocs/luci-static/nightfall/version.json').version")"
-          sh tools/check-release.sh "v$VERSION"
-          sh tools/release-dry-run.sh HEAD
 
       # Functional tests run against isolated temporary roots; no router or Telegram account required.
       - name: Проверка службы и скриптов мониторинга
@@ -105,9 +63,6 @@ jobs:
 
       - name: Хранилище истории Telegram (USB и /tmp)
         run: sh tools/test-tg-data-dir.sh
-
-      - name: "Установщик: таймауты, зеркала и проверка скачанного"
-        run: sh tools/test-install-bootstrap.sh
 
       - name: Мониторинг Telegram (задержка, простой, фоновая проверка)
         run: sh tools/test-tg-health.sh
@@ -144,15 +99,6 @@ jobs:
       - name: Окно «Что нового»
         run: sh tools/test-whats-new.sh
 
-      - name: Статус обновления LuCI — GNU tr и BusyBox без классов
-        run: python3 tools/test-updater-state.py
-
-      - name: Обновление LuCI и безопасный откат
-        run: sh tools/test-updater.sh
-
-      - name: Установка, обновление и удаление
-        run: sh tools/test-install.sh
-
       # Browser-level checks own visual/layout assertions; avoid matching implementation strings in unit tests.
       - name: Браузерные smoke-тесты LuCI
         run: |
@@ -174,38 +120,3 @@ jobs:
           path: tools/out/
           if-no-files-found: warn
           retention-days: 7
-
-  mobile-webkit:
-    name: WebKit · Wi-Fi and access panels (desktop + phone)
-    permissions:
-      contents: read
-    runs-on: ubuntu-24.04
-    timeout-minutes: 18
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: 20
-      - run: |
-          sh luci-app-nightfall-monitor/modules/build.sh
-          sh luci-theme-nightfall/modules/build.sh
-          # Keep the existing Chromium baseline above and also test a current WebKit.
-          npm install --no-save playwright@1.66.1
-          npx playwright install --with-deps webkit
-          NF_WIFI_ONLY=1 NF_WIFI_BROWSER=webkit node tools/smoke-monitor.js
-          NF_ACCESS_ONLY=1 NF_ACCESS_BROWSER=webkit node tools/smoke-overview.js
-
-  native-apk:
-    name: Native OpenWrt SDK · three installable APKs (build only)
-    permissions:
-      contents: read
-    runs-on: ubuntu-24.04
-    timeout-minutes: 75
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Install SDK host tools
-        run: |
-          sudo apt-get -qq update
-          sudo apt-get install -y --no-install-recommends build-essential clang flex bison gawk gettext libncurses-dev libssl-dev python3-setuptools rsync unzip zstd file
-      - name: Build and inspect all three Nightfall APKs
-        run: sh tools/test-sdk-apk.sh

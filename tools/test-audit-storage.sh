@@ -63,14 +63,14 @@ python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["values"]["TG_P
 sh "$L/nightfall-config" set 'TG_PROXY=***' | grep -q '"ok":true'
 grep -q '^TG_PROXY=http://sample:example@localhost:80' "$NF_CONF"
 echo 'PASS: normal form saves preserve masked proxy'
-awk '/^newer\(\)/{v=1} v{print} v && /^}/{exit}' install-update.sh >"$T/newer"
-. "$T/newer"
-newer 1.2.3-test.100 1.2.3-test.99
-if newer 1.2.3-test.99 1.2.3-test.100; then exit 1; fi
-if newer 1.2.3-test.01 1.2.3-test.1; then exit 1; fi
-newer 1.2.3 1.2.3-test.9999
-if newer 1.2.3-test.5 1.2.3; then exit 1; fi
-if newer 1.2.3-any.2 1.2.3-any.1; then exit 1; fi
+awk '/^newer_ver\(\)/{v=1} v{print} v && /^}/{exit}' install-update.sh >"$T/newer_ver"
+. "$T/newer_ver"
+newer_ver 1.2.3-test.100 1.2.3-test.99
+if newer_ver 1.2.3-test.99 1.2.3-test.100; then exit 1; fi
+if newer_ver 1.2.3-test.01 1.2.3-test.1; then exit 1; fi
+newer_ver 1.2.3 1.2.3-test.9999
+if newer_ver 1.2.3-test.5 1.2.3; then exit 1; fi
+if newer_ver 1.2.3-any.2 1.2.3-any.1; then exit 1; fi
 awk '/^forwards\(\)/{v=1} v{print} v && /^}/{exit}' "$L/nightfall-sec" > "$T/forwards"
 . "$T/forwards"
 cat > "$T/policy" <<'EOT'
@@ -84,23 +84,16 @@ grep -q '"ok":false' "$T/unban"
 echo 'PASS: test version ordering, order-independent WAN policy and unban failure'
 # Only a fake root: neither the device nor any actual package is touched.
 R="$T/fake-root"
-mkdir -p "$R/usr/libexec" "$R/usr/share/nightfall" "$R/usr/sbin" "$R/lib/upgrade/keep.d" "$R/etc"
-for path in usr/libexec/nightfall-doctor lib/upgrade/keep.d/nightfall-doctor etc/nightfall-doctor.conf usr/share/nightfall/independent.data; do echo untouched >"$R/$path"; done
-echo original >"$R/usr/sbin/nightfall-dns-observer"; echo owned >"$R/usr/libexec/nightfall-collector"
-sha256sum "$R/usr/sbin/nightfall-dns-observer" | cut -d' ' -f1 >"$R/usr/share/nightfall/observer-bundled.sha256"
-mkdir -p "$R/lib/apk/db"; echo P:luci-app-nightfall-monitor > "$R/lib/apk/db/installed"
-if NF_ROOT="$R" sh uninstall.sh --wipe >/dev/null 2>&1; then exit 1; fi
-grep -qx owned "$R/usr/libexec/nightfall-collector"
-: > "$R/lib/apk/db/installed"
-touch "$R/etc/nightfall-app-flow-cache-reset-v1"
-NF_ROOT="$R" sh uninstall.sh --wipe >/dev/null
-test ! -e "$R/etc/nightfall-app-flow-cache-reset-v1"
-test ! -e "$R/usr/sbin/nightfall-dns-observer"; test ! -e "$R/usr/libexec/nightfall-collector"
-for path in usr/libexec/nightfall-doctor lib/upgrade/keep.d/nightfall-doctor etc/nightfall-doctor.conf usr/share/nightfall/independent.data; do grep -qx untouched "$R/$path"; done
+mkdir -p "$R/usr/libexec" "$R/usr/share/nightfall" "$R/usr/sbin" "$R/etc/config" "$R/tmp"
+for path in usr/libexec/nightfall-doctor usr/share/nightfall/independent.data; do echo untouched >"$R/$path"; done
 echo original >"$R/usr/sbin/nightfall-dns-observer"
-NF_ROOT="$R" sh uninstall.sh >/dev/null
+touch "$R/etc/nightfall-app-flow-cache-reset-v1"
+NF_ROOT="$R" NF_PM=opkg NF_UCI=false sh uninstall.sh --wipe --yes >/dev/null 2>&1
+test ! -e "$R/etc/nightfall-app-flow-cache-reset-v1"
+grep -qx untouched "$R/usr/libexec/nightfall-doctor"
+grep -qx untouched "$R/usr/share/nightfall/independent.data"
 grep -qx original "$R/usr/sbin/nightfall-dns-observer"
-echo 'PASS: owned files only; separate Doctor and unmanaged Observer survive uninstall'
+echo 'PASS: package uninstaller wipes only configs and leaves unowned files'
 
 # Exercise the real collector report entry without contacting Telegram.
 rgpart=luci-app-nightfall-monitor/modules/collector/journal-wifi-reports.sh.part

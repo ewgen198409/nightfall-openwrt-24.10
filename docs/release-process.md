@@ -1,63 +1,68 @@
-# Процесс выпуска релиза Nightfall
+# Сборка пакетов Nightfall
 
-**Без публикации:** `PO2LMO=$(sh tools/prepare-po2lmo.sh) sh tools/release-dry-run.sh HEAD` собирает архив из выбранного коммита во временном каталоге, проверяет содержимое, SHA‑256 и действующий трёхъязычный CHANGELOG; без установщика, ключей, тегов и загрузки. `sh tools/test-sdk-apk.sh --plan` показывает версию и хеш SDK без скачивания. [Примечания к v1.31.0](audit-v1.31.0.md#русский).
+Nightfall поставляется **только пакетами OpenWrt**: `.ipk` для 24.10 (`opkg`) и `.apk` для 25.12 (`apk`). Подписанный `nightfall-root.tar.gz`, `usign`, `latest.json`, секрет `NIGHTFALL_SIGN_KEY` и автоматическая публикация по тегам не используются.
 
-**Проверка состава SDK без сети:** `sh tools/test-sdk-apk.sh --check-source` сверяет встроенный обновлятор побайтно. Для собственного feed сохраните корневой `install-update.sh` рядом с тремя папками пакетов; он не загружается во время сборки.
+## 1. Подготовка
 
-Документ отражает фактическую реализацию в `.github/workflows/release.yml`, `.github/workflows/check.yml`, `.github/workflows/test-build.yml`, `build-release.sh` и `tools/check-release.sh`.
+- Версия в `luci-theme-nightfall/htdocs/luci-static/nightfall/version.json` должна совпадать с верхним разделом `CHANGELOG.md`.
+- Перед сборкой запустите проверки: `sh tools/check.sh` и `sh tools/test-package-scripts.sh`.
+- Для локальной сборки нужен OpenWrt SDK, соответствующий версии и целевой платформе роутера, и хост-инструменты (`make`, `tar`, `sha256sum`, `node`, `curl`, `zstd/unzstd`).
 
-## 1. Подготовка изменений
-1. Разработка ведётся в отдельной feature- или release-ветке; незавершённые изменения не отправляются прямо в `main`.
-2. Откройте PR в `main`. Для PR запускаются полный набор проверок из `check.yml` и тестовая сборка из `test-build.yml`.
-3. Архив тестовой сборки подписан одноразовым ключом. Установщик из того же ZIP проверяет эту подпись. Для обычной установки используйте стабильный релиз.
-4. Проверьте тестовый архив и протестируйте его на роутере. Не сливайте PR при ошибках CI или непроверенных изменениях сетевой логики.
+## 2. Локальная сборка
 
-## 2. Версия и документация
-Перед слиянием:
-- Обновите `luci-theme-nightfall/htdocs/luci-static/nightfall/version.json`.
-- Добавьте самый верхний раздел в корневой `CHANGELOG.md`: `## vX.Y.Z · Краткое описание`, затем не менее одного пункта `- ...`.
-- Для одной версии нужны три блока с одинаковым номером. Сначала идёт русский раздел, затем `### English` и `### 中文`, каждый со своим заголовком `## vX.Y.Z · …` и списком изменений.
-- Синхронизируйте README и FAQ на русском, английском и китайском, если изменились функции, установка или требования.
-- Сборка `build-release.sh` копирует корневой CHANGELOG в `luci-theme-nightfall/htdocs/luci-static/nightfall/CHANGELOG.md`; обе копии должны совпадать.
+```sh
+SDK=/path/to/openwrt-sdk sh build-packages.sh
+```
 
-`tools/check-release.sh` проверяет формат тега, соответствие первой строки CHANGELOG версии тега и наличие пунктов изменений.
+Если `SDK` не задан, скрипт скачает официальный SDK для `TARGET` с проверкой контрольной суммы:
 
-Если релиз меняет поиск имён, дождитесь задания `relay-names-native` на OpenWrt 25.12.6 **и** 25.12.7. Сверьте инструкции сопряжения/отката и `keep.d`; в TAR, исходниках, логах и скриншотах не должно быть конфигурации реального пользователя, паролей, ключей или идентификаторов клиентов. Проверяйте обновление предыдущего релиза через штатный updater на синтетической конфигурации отдельно от проверки на железе.
+```sh
+TARGET=24.10-x86_64 sh build-packages.sh     # .ipk, opkg
+TARGET=25.12-mediatek-filogic sh build-packages.sh  # .apk, apk
+```
 
-## 3. Слияние и тег
-1. Убедитесь, что CI PR прошёл и тестовая сборка проверена.
-2. Слейте PR в `main`. Релизный workflow проверяет, что коммит тега уже входит в `origin/main`; тег из незлитой ветки не пройдёт.
-3. Для стабильного выпуска создайте тег `vMAJOR.MINOR.PATCH`. Для предварительного — тег с суффиксом, например `v1.30.7-rc.1`.
-4. Отправка тега `v*` запускает Release workflow. Не создавайте релиз вручную в обход него.
+Скрипт:
+1. собирает сгенерированные бандлы модулей темы и монитора (`modules/build.sh`) и проверяет их;
+2. подключает каталоги `luci-theme-nightfall`, `luci-app-nightfall-monitor`, `nightfall-dns-observer` к SDK симлинками (не затирая чужие файлы);
+3. вызывает `make package/nightfall/<пакет>/compile` для трёх пакетов (i18n-пакеты собираются как подпакеты LutCI);
+4. складывает свежие `.ipk` **или** `.apk` в `dist/packages/`, создаёт `SHA256SUMS` и `manifest.json` и проверяет суммы.
 
-## 4. Автоматическая публикация
-Release workflow:
-1. Запускает полный reusable CI из `check.yml`.
-2. Проверяет CHANGELOG через `tools/check-release.sh`.
-3. Проверяет, что тег указывает на коммит, уже находящийся в `main`.
-4. Включает в заметки все три языковых блока одной версии. Собирает статический DNS Observer для AArch64 и проверяет архитектуру.
-5. Запускает `build-release.sh`: собирает `nightfall-root.tar.gz`, SHA-256 и задаёт версию архива по тегу.
-6. Проверяет `version.json`, скомпилированные китайские каталоги LuCI и совпадение версии архива с тегом.
-7. Подписывает архив, `install-update.sh` и `latest.json` с помощью OpenWrt `usign` с помощью GitHub Actions secret `NIGHTFALL_SIGN_KEY`, затем проверяет подпись публичным ключом `luci-theme-nightfall/root/etc/nightfall-release.pub`.
-8. Публикует пять файлов — `nightfall-root.tar.gz`, `nightfall-root.tar.gz.sha256`, `nightfall-root.tar.gz.sig`, `install-update.sh`, `install-update.sh.sig`.
+Проверка результата:
 
-Если секрет подписи отсутствует или проверка не проходит, публикация останавливается. **Закрытый ключ не хранится в репозитории и не передаётся в чат или Issue; в роутер устанавливается только публичный ключ.**
+```sh
+sh tools/test-build-packages.sh
+( cd dist/packages && sha256sum -c SHA256SUMS )
+cat dist/packages/manifest.json
+```
 
-## 5. Стабильный релиз и Pre-release
-- Тег без дефиса, например `v1.30.7`, публикуется как стабильный релиз; workflow обновляет `latest.json` + `latest.json.sig` в `main`.
-- Тег с дефисом, например `v1.30.7-rc.1`, публикуется как Pre-release и **не обновляет** `latest.json`.
-- Версия в `version.json`, тег и версия внутри TAR.GZ должны совпадать.
+## 3. Ручная сборка в GitHub Actions
 
-## 6. Проверка после публикации
+**Actions → «Build Nightfall packages» → Run workflow:**
 
-Внутри TAR.GZ проверьте каталог `/usr/share/nightfall/licenses/`. Сравните LICENSE, NOTICE и musl-COPYRIGHT с файлами [LICENSE](../LICENSE), [NOTICE](../NOTICE) и [musl-COPYRIGHT](../LICENSES/musl-COPYRIGHT) в исходниках тега.
+| Вход | Значение |
+| --- | --- |
+| `target` | `24.10-x86_64` (`.ipk`) или `25.12-mediatek-filogic` (`.apk`) |
+| `version` | необязательная метка версии для `manifest.json` (по умолчанию из `version.json`) |
+| `jobs` | число параллельных задач `make` (`2` или `4`) |
 
-Проверьте наличие всех пяти файлов, успешный `sha256sum -c`, успешный `usign -V` с публичным ключом, правильную версию в установщике и обновление `latest.json` только для стабильного релиза. Затем проверьте обновление на роутере через штатный установщик. Для офлайн-обновления сначала отдельно проверьте SHA-256 и SIG; не распаковывайте архив вручную в `/`.
+Воркфлоу запускается **только вручную** (`workflow_dispatch`), не требует секретов, не создаёт GitHub Release и не пушит в репозиторий. Готовый каталог `dist/packages` загружается как артефакт Actions на 14 дней.
 
-## 7. Тестовый архив и официальный релиз
-| Артефакт | Содержимое | Подпись | Назначение |
-| --- | --- | --- | --- |
-| PR / Actions test build | TAR.GZ + SHA-256 + SIG + install-update.sh | Отдельный ключ тестовой сборки | CI и предварительная проверка |
-| Официальный GitHub Release | TAR.GZ + SHA-256 + SIG + install-update.sh + SIG | Да | Установка и автообновление |
+## 4. Установка и обновление из артефакта
 
-Проверьте источник тестового ZIP и коммит PR. Ключ тестовой сборки действует только в её установщике. После установки обновления требуют подписи релизным ключом. При изменении `install.sh` обновите SHA-256 в трёх README. Перед тестированием создайте резервную копию.
+Распакуйте артефакт, перенесите каталог `packages` на роутер и проверьте суммы:
+
+```sh
+sha256sum -c SHA256SUMS
+sh install.sh --dir ./packages [--activate] [--apps] [--yes]
+sh install-update.sh --dir ./packages [--check|--yes]
+```
+
+Или напрямую: `opkg install ./*.ipk` (24.10) / `apk add --allow-untrusted ./*.apk` (25.12). Для удаления используйте `sh uninstall.sh [--theme-only|--wipe] [--yes]`.
+
+## 5. Проверки после сборки
+
+- `sha256sum -c SHA256SUMS` проходит;
+- в `manifest.json` указаны версия, цель и список пакетов;
+- на роутере `opkg status` / `apk info -e` показывает все три основных пакета;
+- `/etc/init.d/nightfall-collector status` → `running`;
+- при `APPS=1`, `LITE=0` и наличии `/usr/sbin/nightfall-dns-observer` запускается инстанс `dns-observer` (проверка: `ubus call service list '{"name":"nightfall-collector"}'`).

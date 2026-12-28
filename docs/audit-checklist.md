@@ -43,4 +43,4 @@
 | 37 | Рекомендации на основе разрешённых каналов | [nightfall-monitor-wifi.js:165](../luci-app-nightfall-monitor/htdocs/luci-static/resources/nightfall-monitor-wifi.js#L165) | [test-audit-ui.js](../tools/test-audit-ui.js) |
 | 38 | Классификация Android TV | [nightfall-devid.js:46](../luci-app-nightfall-monitor/htdocs/luci-static/resources/nightfall-devid.js#L46) | [test-audit-ui.js](../tools/test-audit-ui.js) |
 
-Дополнительно: [права LuCI](../tools/test-service.sh), [изоляция фонов](../tools/test-background-scope.js), [два браузерных движка и SDK](../.github/workflows/check.yml), [сборка без публикации](../tools/release-dry-run.sh).
+Дополнительно: [права LuCI](../tools/test-service.sh), [изоляция фонов](../tools/test-background-scope.js), [ручные проверки](../.github/workflows/check.yml), [сборка пакетов и проверка артефакта](../build-packages.sh), [проверка пакетного набора](../tools/test-build-packages.sh).

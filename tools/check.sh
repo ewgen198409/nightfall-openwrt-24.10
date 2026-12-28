@@ -82,12 +82,13 @@ fi
 
 echo "== sh -n =="
 for f in luci-app-nightfall-monitor/root/usr/libexec/* *.sh; do
+  [ -f "$f" ] || continue
   head -1 "$f" | grep -q 'sh' || continue
   sh -n "$f" 2>/dev/null || err "sh: $f"
 done
 
 sh -n luci-app-nightfall-monitor/root/etc/init.d/nightfall-collector || err "sh: init nightfall-collector"
-sh -n tools/build-dns-observer-target.sh || err "sh: target Observer builder"
+sh -n build-packages.sh || err "sh: build-packages.sh"
 grep -q '+nightfall-dns-observer' luci-app-nightfall-monitor/Makefile || err "монитор не зависит от пакета DNS Observer"
 grep -q 'TARGET_CC' nightfall-dns-observer/Makefile || err "пакет DNS Observer не использует target compiler"
 
