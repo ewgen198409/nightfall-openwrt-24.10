@@ -208,7 +208,7 @@ apps)
 	lite=$(sed -n 's/^LITE=\([01]\).*/\1/p' "$CONF" 2>/dev/null | head -n 1)
 	arch=${NF_ARCH:-$(uname -m 2>/dev/null)}
 	observer_supported=0
-	case "$arch" in aarch64|arm64) observer_supported=1 ;; esac
+	case "$arch" in aarch64|arm64|x86_64) observer_supported=1 ;; esac
 	dm=0; [ -r "$DIR/dns.map" ] && dm=$(wc -l < "$DIR/dns.map" | tr -d ' ')
 	printf '{"now":%s,"enabled":%s,"lite":%s,"observer_supported":%s,"dnsmap":%s,"today":"%s","day":[' "$now" "${en:-0}" "${lite:-0}" "$observer_supported" "${dm:-0}" "$(cat "$DIR/day.date" 2>/dev/null)"
 	[ -r "$DIR/apps.day" ] && awk -F'|' -v rips="$rips" -v nets="$rnets" "$AWKR"'BEGIN {user_apps()} NF >= 5 && !mine($1) { $2=service_name($2); gsub(/["\\]/, "", $2); gsub(/["\\]/, "", $3); printf "%s[\"%s\",\"%s\",\"%s\",%.0f,%.0f%s]", (n++ ? "," : ""), $1, $2, $3, $4, $5, ($6 ~ /^[0-9]+$/ ? sprintf(",%.0f",$6) ($7 ~ /^[0-9]+$/ ? sprintf(",%.0f",$7) : "") : "") }' "$DIR/apps.day"

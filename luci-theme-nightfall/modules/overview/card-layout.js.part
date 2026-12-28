@@ -585,7 +585,7 @@ function enhanceBadges(view) {
 	});
 }
 
-/* ---------- dense grid layout: each card spans N rows of 8px ---------- */
+/* ---------- overview grid layout: natural rows ---------- */
 
 /* Раскладка карточек по столбцам. Считаем здесь, а не в таблице стилей: так работает независимо от того, какие классы LuCI успел навесить.
    «Авто» повторяет прежние правила: 2 столбца, 3 при «Компактных» на экране от 1700 px, 1 при «Крупных» или «Один столбец». */
@@ -604,9 +604,9 @@ function applyColumns(view, relayout) {
 		if (relayout) relayout();
 		return;
 	}
-	/* плотная сетка: ряды по 8 px, карточка занимает столько рядов, сколько ей нужно; dense подтягивает следующие карточки в свободные места */
+	/* естественные строки: динамически догружаемые карточки статуса не должны накладываться друг на друга */
 	imp(view, 'display', 'grid'); imp(view, 'column-count', 'auto'); imp(view, 'grid-template-columns', 'repeat(' + n + ', minmax(0, 1fr))');
-	imp(view, 'grid-auto-rows', '8px'); imp(view, 'grid-auto-flow', 'row dense'); imp(view, 'column-gap', '16px'); imp(view, 'row-gap', '0'); imp(view, 'align-items', 'start');
+	imp(view, 'grid-auto-rows', 'auto'); imp(view, 'grid-auto-flow', 'row'); imp(view, 'column-gap', '16px'); imp(view, 'row-gap', '16px'); imp(view, 'align-items', 'start');
 	kids.forEach(c => {
 		const card = c.classList.contains('cbi-section') && !c.classList.contains('nf-live');
 		const span = !card || (n > 1 && (c.classList.contains('nf-wide') || !!c.querySelector('.table .th:nth-child(5)')));
@@ -618,7 +618,6 @@ function applyColumns(view, relayout) {
 }
 
 function gridLayout(view) {
-	const ROW = 8, GAP = 16;
 	let raf = 0;
 	const ro = new ResizeObserver(() => schedule());
 	const seen = new WeakSet();
@@ -630,8 +629,8 @@ function gridLayout(view) {
 			if (el.nodeType !== 1 || window.getComputedStyle(el).display === 'none') return;
 			if (!seen.has(el)) { seen.add(el); ro.observe(el); }
 			if (!grid) { el.style.gridRowEnd = ''; return; }
-			const h = el.getBoundingClientRect().height;
-			el.style.gridRowEnd = 'span ' + Math.max(1, Math.ceil((h + GAP) / ROW));
+			/* Use natural grid rows: dynamically loaded LuCI status cards must not overlap. */
+			el.style.gridRowEnd = '';
 		});
 	}
 	function schedule() { if (!raf) raf = window.requestAnimationFrame(apply); }

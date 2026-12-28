@@ -61,6 +61,19 @@ function saveOrder(list) {
 	} catch (e) { /* private mode */ }
 }
 
+/* OpenWrt 24.10 renders stock overview titles as `.cbi-section > h3`, while 25.12 wraps them
+   in `.cbi-title`. Normalize the older markup so cardsOf/decorateCards/CSS work on both. */
+function normalizeStockCards(view) {
+	Array.from(view.children).forEach(c => {
+		if (!c.classList || !c.classList.contains('cbi-section')) return;
+		const h3 = c.querySelector(':scope > h3');
+		if (!h3 || c.querySelector(':scope > .cbi-title')) return;
+		const head = E('div', { class: 'cbi-title' });
+		c.insertBefore(head, h3);
+		head.appendChild(h3);
+	});
+}
+
 function cardsOf(view) {
 	return Array.from(view.children).filter(c => c.classList.contains('cbi-section') && c.querySelector(':scope > .cbi-title h3'));
 }

@@ -58,8 +58,10 @@ try {
   assert.deepStrictEqual(result.day.pop().slice(5), [4000000000,4100000000]);
   assert.deepStrictEqual(result.hist.pop().slice(6), [3900000000,4050000000]);
   const armResult = runHistoryApps('aarch64');
-  assert.strictEqual(result.observer_supported, 0, 'non-AArch64 targets must report Observer as unsupported');
+  const mipsResult = runHistoryApps('mipsel');
+  assert.strictEqual(result.observer_supported, 1, 'x86_64 targets must report Observer as supported');
   assert.strictEqual(armResult.observer_supported, 1, 'AArch64 targets must report Observer as supported');
+  assert.strictEqual(mipsResult.observer_supported, 0, 'other targets must report Observer as unsupported');
   assert.strictEqual(result.lite, 0, 'Lite state must be present in apps JSON');
   fs.writeFileSync(conf, 'APPS=1\nLITE=1\n');
   const liteResult = runHistoryApps('aarch64');

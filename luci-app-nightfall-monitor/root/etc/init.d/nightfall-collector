@@ -127,7 +127,7 @@ start_service() {
 	# Passive DNS capture is enabled only with application accounting. Resolve the
 	# live netifd L3 device first, then use validated UCI devices as a fallback.
 	case "$(uname -m 2>/dev/null)" in
-		aarch64|arm64)
+		aarch64|arm64|x86_64)
 			if [ "$(cfg APPS)" = 1 ] && [ "$(cfg LITE)" != 1 ] && [ -x /usr/sbin/nightfall-dns-observer ]; then
 				if resolve_lan_device; then
 					lan_device=$RESOLVED_LAN_DEVICE

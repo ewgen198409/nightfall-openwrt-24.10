@@ -17,6 +17,7 @@ return baseclass.extend({
 
 		const run = () => {
 			timer = null;
+			normalizeStockCards(view);
 			if (DRAG || !cardsOf(view).length) return;
 
 			if (!ready) {

@@ -200,7 +200,7 @@ if [ -n "$full" ]; then
 	self_observer=0
 	if [ "$(self_cfg APPS)" = 1 ] && [ "$self_lite" = 0 ]; then
 		self_observer=2
-		case "$(uname -m 2>/dev/null)" in aarch64|arm64) [ ! -x /usr/sbin/nightfall-dns-observer ] || self_observer=1 ;; esac
+		case "$(uname -m 2>/dev/null)" in aarch64|arm64|x86_64) [ ! -x /usr/sbin/nightfall-dns-observer ] || self_observer=1 ;; esac
 	fi
 	self_bot=0
 	if [ "$(self_cfg TG)" = 1 ] && [ "$(self_cfg TG_BOT)" != 0 ] && [ -n "$(self_cfg TG_TOKEN)" ] && [ -n "$(self_cfg TG_CHAT)" ]; then self_bot=1; fi
