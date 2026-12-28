@@ -44,22 +44,22 @@ cat dist/packages/manifest.json
 | `target` | `24.10-x86_64` (`.ipk`) или `25.12-mediatek-filogic` (`.apk`) |
 | `version` | необязательная метка версии для `manifest.json` (по умолчанию из `version.json`) |
 | `jobs` | число параллельных задач `make` (`2` или `4`) |
+| `publish` | опубликовать GitHub Release (по умолчанию `true`) |
 
-Воркфлоу запускается **только вручную** (`workflow_dispatch`), не требует секретов, не создаёт GitHub Release и не пушит в репозиторий. Готовый каталог `dist/packages` загружается как артефакт Actions на 14 дней.
+Воркфлоу запускается **только вручную** (`workflow_dispatch`), не требует секретов и не пушит в репозиторий. Готовый каталог `dist/packages` загружается как артефакт Actions на 14 дней, а при `publish: true` создаётся тег `v<version>-<target>-b<run>` и GitHub Release с пакетами, `SHA256SUMS`, `manifest.json` и скриптами `install.sh`, `install-update.sh`, `uninstall.sh`.
 
-## 4. Установка и обновление из артефакта
+## 4. Установка и обновление из релиза
 
-Распакуйте артефакт, перенесите каталог `packages` на роутер и проверьте суммы:
+По умолчанию `install.sh` и `install-update.sh` сами находят последний релиз GitHub с пакетами под формат роутера (`.ipk` или `.apk`), проверяют `SHA256SUMS` и показывают план `opkg`/`apk`:
 
 ```sh
-sha256sum -c SHA256SUMS
-sh install.sh --dir ./packages [--activate] [--apps] [--yes]
-sh install-update.sh --dir ./packages [--check|--yes]
+curl -fsSL https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install.sh | sh -s -- --yes --activate --apps
+curl -fsSL https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install-update.sh | sh -s -- --yes
 ```
 
-Или напрямую: `opkg install ./*.ipk` (24.10) / `apk add --allow-untrusted ./*.apk` (25.12). Для удаления используйте `sh uninstall.sh [--theme-only|--wipe] [--yes]`.
+Для конкретного релиза используйте `--release TAG`, для локального каталога — `--dir ./packages`, для HTTP-каталога — `--url БАЗОВЫЙ_URL`. Прямая установка: `opkg install ./*.ipk` (24.10) / `apk add --allow-untrusted ./*.apk` (25.12). Удаление: `sh uninstall.sh [--theme-only|--wipe] [--yes]`.
 
-Для обновлений из LuCI и Telegram-бота (`/usr/libexec/nightfall-update`) укажите источник пакетов в `/etc/nightfall-packages` (HTTP URL или абсолютный путь) либо через `uci set nightfall.packages_url=...; uci commit`. `install.sh --url` сохраняет его автоматически.
+`/usr/libexec/nightfall-update` (обновление из LuCI и Telegram-бота) по умолчанию использует последний совместимый релиз (`release:auto`); после установки из релиза в `/etc/nightfall-packages` сохраняется `release:<tag>`. Источник можно переопределить в `/etc/nightfall-packages` или через `uci set nightfall.packages_url=...; uci commit`.
 
 ## 5. Проверки после сборки
 

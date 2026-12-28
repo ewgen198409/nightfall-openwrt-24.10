@@ -16,6 +16,8 @@ set -eu
 ROOT=${NF_ROOT:-}
 TMP=${NF_TMP:-/tmp}
 TMO=${NF_DL_TIMEOUT:-15}
+REPO=${NF_REPO:-ewgen198409/nightfall-openwrt-24.10}
+RELAPI=${NF_RELAPI:-https://api.github.com/repos/$REPO/releases}
 UCI=${NF_UCI:-uci}
 INITD=${NF_INITD:-/etc/init.d}
 APPS_BIN=${NF_APPS_BIN:-/usr/libexec/nightfall-apps}
@@ -68,6 +70,7 @@ usage() {
 Nightfall package updater
   --dir PATH       local package directory containing SHA256SUMS and *.ipk/*.apk
   --url BASE_URL   HTTP base URL with SHA256SUMS and packages
+  --release [TAG]  GitHub release assets (default: latest compatible release)
   --check          compare installed Nightfall versions with available packages
   --force          reinstall even if versions match
   --yes            skip confirmation
@@ -80,6 +83,7 @@ EOT
 YES=0; ACTIVATE=0; APPS=0; CHECK=0; FORCE=0
 DIR=${NF_PKG_DIR:-}
 URL=${NF_PKG_URL:-}
+RELEASE=${NF_RELEASE:-}
 
 # Restrict the UI/rpcd entry point to fixed commands; ignore/reject all extra args.
 case "${0##*/}" in
@@ -119,8 +123,14 @@ esac
 
 while [ "$#" -gt 0 ]; do
 	case "$1" in
-		--dir) [ "$#" -ge 2 ] || die "$(tr_ arg '--dir requires a path' '--dir требует путь')"; DIR=$2; URL=; shift ;;
-		--url) [ "$#" -ge 2 ] || die "$(tr_ arg '--url requires a URL' '--url требует URL')"; URL=${2%/}; DIR=; shift ;;
+		--dir) [ "$#" -ge 2 ] || die "$(tr_ arg '--dir requires a path' '--dir требует путь')"; DIR=$2; URL=; RELEASE=; shift ;;
+		--url) [ "$#" -ge 2 ] || die "$(tr_ arg '--url requires a URL' '--url требует URL')"; URL=${2%/}; DIR=; RELEASE=; shift ;;
+		--release)
+			RELEASE=latest
+			if [ "$#" -ge 2 ]; then
+				case "$2" in ''|-*) ;; *) RELEASE=$2; shift ;; esac
+			fi
+			DIR=; URL= ;;
 		--check) CHECK=1 ;;
 		--force) FORCE=1 ;;
 		--yes) YES=1 ;;
@@ -131,13 +141,14 @@ while [ "$#" -gt 0 ]; do
 	esac
 	shift
 done
-# Default update source for the UI: /etc/nightfall-packages (URL or dir),
-# /etc/nightfall-packages/ (local dir), or uci nightfall.packages_url.
-if [ -z "$DIR$URL" ] && [ "$UI" = 1 ]; then
+# Default update source for the UI: /etc/nightfall-packages (URL, dir or
+# release:TAG), UCI nightfall.packages_url, or the latest compatible GitHub release.
+if [ -z "$DIR$URL$RELEASE" ] && [ "$UI" = 1 ]; then
 	if [ -f "$SOURCE_FILE" ]; then
 		src=$(sed -n '1p' "$SOURCE_FILE" | tr -d '[:space:]')
 		case "$src" in
 			http://*|https://*) URL=${src%/} ;;
+			release:*) RELEASE=${src#release:} ;;
 			""|"#"*) ;;
 			*) DIR=$src ;;
 		esac
@@ -145,12 +156,16 @@ if [ -z "$DIR$URL" ] && [ "$UI" = 1 ]; then
 		DIR=$SOURCE_FILE
 	elif command -v "$UCI" >/dev/null 2>&1; then
 		u=$("$UCI" -q get nightfall.packages_url 2>/dev/null || :)
-		[ -z "$u" ] || URL=${u%/}
+		case "$u" in
+			http://*|https://*) URL=${u%/} ;;
+			release:*) RELEASE=${u#release:} ;;
+		esac
 	fi
 fi
-if [ -z "$DIR$URL" ] && [ "$UI" = 0 ]; then
+if [ -z "$DIR$URL$RELEASE" ] && [ "$UI" = 0 ]; then
 	[ -d dist/packages ] && DIR=dist/packages
 fi
+[ -n "$DIR$URL$RELEASE" ] || RELEASE=auto
 WORK=$(mktemp -d "${TMP}/nightfall-update.XXXXXX") || exit 1
 trap 'rm -rf "$WORK"; [ "$LOCKED" = 1 ] && rmdir "$LOCK" 2>/dev/null || :' EXIT
 LOCKED=0
@@ -207,20 +222,74 @@ ver_from_file() {
 }
 ext_needed() { [ "$PM" = apk ] && printf '.apk' || printf '.ipk'; }
 
+# Download assets of the first GitHub release containing SHA256SUMS and packages for our format.
+fetch_release() {
+	EXT=$(ext_needed)
+	json="$WORK/releases.json"
+	if [ "$RELEASE" = auto ] || [ "$RELEASE" = latest ]; then
+		download "$RELAPI?per_page=20" "$json" ||
+			die "$(tr_ dlrel 'Cannot fetch GitHub releases' 'Не удалось получить список релизов GitHub')"
+	else
+		download "$RELAPI/tags/$RELEASE" "$json" ||
+			die "$(tr_ dlrel 'Cannot fetch release' 'Не удалось получить релиз') $RELEASE"
+	fi
+	mkdir -p "$WORK/files"
+	awk -v ext="$EXT" '
+		/"tag_name"[[:space:]]*:/ {
+			t=$0; sub(/^.*"tag_name"[[:space:]]*:[[:space:]]*"/,"",t); sub(/".*$/,"",t); tag=t
+		}
+		/"browser_download_url"[[:space:]]*:/ {
+			u=$0; sub(/^.*"browser_download_url"[[:space:]]*:[[:space:]]*"/,"",u); sub(/".*$/,"",u)
+			f=u; sub(/^.*\//,"",f)
+			if (f == "SHA256SUMS" || f == "manifest.json" ||
+			    (f ~ ext "$" && f ~ /^(luci-theme-nightfall|luci-app-nightfall-monitor|nightfall-dns-observer|luci-i18n-nightfall)/)) {
+				if (tag == "") tag = "@tag"
+				if (!(tag in seen)) { order[++n] = tag; seen[tag] = 1 }
+				assets[tag] = assets[tag] "\n" u "\t" f
+			}
+		}
+		END {
+			for (i=1; i<=n; i++) {
+				t=order[i]
+				if (index(assets[t], "\tSHA256SUMS") && assets[t] ~ ("luci-theme-nightfall[^ \t]*" ext "\t")) {
+					print t
+					printf "%s\n", assets[t]
+					exit
+				}
+			}
+		}
+	' "$json" > "$WORK/release.assets"
+	[ -s "$WORK/release.assets" ] || die "$(tr_ norel "No compatible $EXT release found on GitHub" "Не найден совместимый релиз с пакетами $EXT на GitHub")"
+	tag=$(sed -n '1p' "$WORK/release.assets")
+	printf '%s\n' "$tag" > "$WORK/release.tag"
+	tail -n +2 "$WORK/release.assets" | while IFS="$(printf '\t')" read -r u f; do
+		[ -n "$u" ] && [ -n "$f" ] || continue
+		download "$u" "$WORK/files/$f" ||
+			die "$(tr_ dlpkg 'Cannot download' 'Не удалось скачать') $f"
+	done
+	SUMS="$WORK/files/SHA256SUMS"
+	[ -f "$SUMS" ] || die "$(tr_ nosums 'SHA256SUMS not found in release' 'В релизе нет SHA256SUMS')"
+	SRCDIR="$WORK/files"
+	RELEASE=$tag
+}
+
 prepare_source() {
 	state downloading 10 "Проверяю источник пакетов"
-	SUMS=$WORK/SHA256SUMS
+	EXT=$(ext_needed)
 	if [ -n "$DIR" ]; then
+		SUMS=$WORK/SHA256SUMS
 		[ -f "$DIR/SHA256SUMS" ] || die "$(tr_ nosums 'SHA256SUMS not found in' 'Не найден SHA256SUMS в') $DIR"
 		cp "$DIR/SHA256SUMS" "$SUMS"
 		SRCDIR=$DIR
-	else
+	elif [ -n "$URL" ]; then
+		SUMS=$WORK/SHA256SUMS
 		download "$URL/SHA256SUMS" "$SUMS" ||
 			die "$(tr_ dlsums 'Cannot download' 'Не удалось скачать') $URL/SHA256SUMS"
 		SRCDIR=$WORK/files
 		mkdir -p "$SRCDIR"
+	else
+		fetch_release
 	fi
-	EXT=$(ext_needed)
 	: > "$WORK/selection"
 	awk '{ sub(/^#.*/, ""); sub(/^\*/, "", $2); sub(/^\.\//, "", $2); if ($2 != "") print $1 "  " $2 }' "$SUMS" |
 	while IFS= read -r line; do
@@ -305,7 +374,7 @@ ui_check_json() {
 	[ -n "$latest" ] || latest=$(head -n1 "$WORK/selection" | while IFS= read -r f; do ver_from_file "$f"; done)
 	new=0
 	[ -n "$inst" ] && [ -n "$latest" ] && newer_ver "$latest" "$inst" && new=1
-	printf '{"installed":"%s","latest":"%s","new":%s,"source":"%s"}\n' "$inst" "$latest" "$new" "${URL:-${DIR:-}}"
+	printf '{"installed":"%s","latest":"%s","new":%s,"source":"%s"}\n' "$inst" "$latest" "$new" "${DIR:-${URL:-release:$RELEASE}}"
 }
 
 backup_configs() {
@@ -387,7 +456,7 @@ verify_installed() {
 }
 
 detect_pm
-if [ -z "$DIR$URL" ]; then
+if [ -z "$DIR$URL$RELEASE" ]; then
 	if [ "$UI" = 1 ]; then
 		if [ "$CHECK" = 1 ]; then
 			ui_check_json
@@ -403,7 +472,7 @@ prepare_source
 if [ "$CHECK" = 1 ]; then
 	if [ "$UI" = 1 ]; then ui_check_json; else
 		printf '%s: %s\n' "$(tr_ pm 'Package manager' 'Пакетный менеджер')" "$PM"
-		printf 'Source: %s\n' "${DIR:-$URL}"
+		printf 'Source: %s\n' "${DIR:-${URL:-release:$RELEASE}}"
 		compare_versions
 	fi
 	exit 0

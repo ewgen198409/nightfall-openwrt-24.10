@@ -254,7 +254,7 @@ SDK=/path/to/openwrt-sdk sh build-packages.sh
 
 The result is `dist/packages/` with `*.ipk` **or** `*.apk`, `SHA256SUMS` and `manifest.json`.
 
-**Manual build in GitHub Actions:** Actions → **“Build Nightfall packages”** → **Run workflow** → choose `target` (`24.10-x86_64` or `25.12-mediatek-filogic`), optionally set `version` and `jobs` → run → download and unpack the artifact containing `dist/packages`. There are no automatic push/tag builds or GitHub Releases, and no signing secret. Details: [package build process](docs/release-process.en.md).
+**Manual build in GitHub Actions:** Actions → **“Build Nightfall packages”** → **Run workflow** → choose `target` (`24.10-x86_64` or `25.12-mediatek-filogic`), optionally set `version`, `jobs` and `publish` → run. By default a **GitHub Release** is published with packages, `SHA256SUMS`, `manifest.json` and the install/update/uninstall scripts; the same set is uploaded as an Actions artifact. There are no automatic push/tag builds and no signing secret. Details: [package build process](docs/release-process.en.md).
 
 Verify the checksums before copying to the router:
 
@@ -262,37 +262,33 @@ Verify the checksums before copying to the router:
 sha256sum -c SHA256SUMS
 ```
 
-### Install with the script
+### One-command install (GitHub Release)
 
-Copy the `packages` directory to the router (for example `/tmp/packages`) and run:
+**`curl`:**
+```sh
+curl -fsSL https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install.sh | sh -s -- --yes --activate --apps
+```
+**`wget`:**
+```sh
+wget -qO- https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install.sh | sh -s -- --yes --activate --apps
+```
+
+The script finds the **latest GitHub Release containing packages for your router's format** (`.ipk` for 24.10, `.apk` for 25.12), downloads `SHA256SUMS` and packages, verifies checksums, shows the `opkg`/`apk` plan and installs them. It saves `release:<tag>` to `/etc/nightfall-packages` for later updates from LuCI and the bot. The script itself is unsigned: run it only from a repository you trust; package integrity is checked with `SHA256SUMS` over HTTPS.
+
+Arguments go after `sh -s --`. Without `--yes` the script prints the plan and asks for confirmation. Use `--release v1.32.2-24.10-x86_64-b1` to install a specific release.
+
+### Install from a local directory or HTTP
 
 ```sh
 sh install.sh --dir ./packages [--activate] [--apps] [--yes]
-```
-
-Instead of a local directory you can provide an HTTP directory with packages and `SHA256SUMS`:
-
-```sh
 sh install.sh --url http://<host>/nightfall/packages [--activate] [--apps] [--yes]
 ```
-
-The script verifies `SHA256SUMS`, shows the package-manager plan and installs via `opkg` (24.10) or `apk` (25.12).
-
-**Directly via `curl` or `wget`** (the script itself is unsigned: run it only from a repository you trust; package integrity is checked with `SHA256SUMS`):
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install.sh | sh -s -- --url http://<host>/nightfall/packages --yes
-```
-```sh
-wget -qO- https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install.sh | sh -s -- --url http://<host>/nightfall/packages --yes
-```
-
-Arguments go after `sh -s --`; `--dir /tmp/packages` can be used instead of `--url`. Without `--yes` the script prints the plan and asks for confirmation. `--url` (or an absolute `--dir`) automatically saves the source to `/etc/nightfall-packages` for later in-package updates.
 
 | Option | Description |
 | --- | --- |
 | `--dir PATH` | local directory with packages, `SHA256SUMS` and `manifest.json` |
 | `--url BASE_URL` | HTTP directory with packages and `SHA256SUMS` |
+| `--release [TAG]` | GitHub release (default: latest compatible release) |
 | `--check` | inspect packages and plan without changing anything |
 | `--yes` | skip confirmation prompts |
 | `--activate` | make Nightfall the default theme immediately |
@@ -325,19 +321,22 @@ See also [install paths for firmware builders](docs/PACKAGED-INSTALLS.en.md) and
 
 ## Updating
 
-Updates use the same package delivery; settings in `/etc/nightfall-*` are kept. Copy the new `packages` directory to the router and run:
+Updates use the same package delivery; settings in `/etc/nightfall-*` are kept. One command from the latest compatible release:
 
 ```sh
-sh install-update.sh --dir ./packages [--check|--yes]
+curl -fsSL https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install-update.sh | sh -s -- --yes
+```
+```sh
+wget -qO- https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install-update.sh | sh -s -- --yes
 ```
 
-`--check` shows versions and the plan without changes; `--yes` applies the update without prompting. `--url BASE_URL` is also supported for an HTTP directory containing `SHA256SUMS`. The script verifies `SHA256SUMS` and uses `opkg` (24.10) or `apk` (25.12). Direct updates use the same `opkg install` / `apk add --allow-untrusted` commands as installation. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+`--check` shows versions and the plan without changes, `--release TAG` selects a specific release, and `--dir` / `--url` select a local or HTTP directory. The script verifies `SHA256SUMS` and uses `opkg` (24.10) or `apk` (25.12). See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ### In-package updates (LuCI and Telegram bot)
 
 The `luci-app-nightfall-monitor` package installs `/usr/libexec/nightfall-update` (a copy of `install-update.sh`) and exposes only `status`, `start`, `run` and `check` through rpcd. Arbitrary flags from the web UI are never forwarded to the package manager.
 
-- **Package source.** Set `/etc/nightfall-packages` to one line: an HTTP base URL or an absolute path to a directory containing `SHA256SUMS`, or set UCI: `uci set nightfall.packages_url=http://<host>/nightfall/packages; uci commit`. `install.sh --url ...` saves it automatically. With no source configured, `check` returns `{"installed":"...","latest":"","new":0,"source":""}` and starting an update reports an error.
+- **Package source.** Defaults to the latest compatible GitHub release (`release:auto`). Installing from a release saves `release:<tag>` in `/etc/nightfall-packages`. You can also set an HTTP URL, an absolute directory path or `release:auto` in `/etc/nightfall-packages`, or UCI: `uci set nightfall.packages_url=...; uci commit`.
 - **Check and start.** The bot (`/update` and the “Install” button) calls `nightfall-update check` and `nightfall-update start`. The check compares the installed theme version with `luci-theme-nightfall` from the source and returns `{"installed":"...","latest":"...","new":0|1,"source":"..."}`. The theme's "new version" hint reads the version from `version.json` in `main`, while actual installation uses the configured package source.
 - **Update flow.** `start` launches `run` in the background under the `/tmp/nightfall-update.lock` lock and writes progress to `/tmp/nightfall-update.status` (`starting`, `downloading`, `verifying`, `checking`, `installing`, `done`, `error`). Before installing, it backs up `/etc/nightfall-*`, verifies `SHA256SUMS` and the `opkg --noaction` / `apk add --simulate` plan; the theme and dnsmasq are not changed unless explicitly requested.
 
@@ -411,7 +410,7 @@ If you installed the theme on another router, please tell us in [Issues](https:/
 - `nightfall-dns-observer/`: passive DNS observer (`nightfall-dns-observer` package).
 - `build-packages.sh`: builds IPK/APK packages into `dist/packages/` using an OpenWrt SDK.
 - `install.sh`, `install-update.sh`, `uninstall.sh`: package install, update and uninstall on the router.
-- `.github/workflows/build.yml`: manual package build via `workflow_dispatch`.
+- `.github/workflows/build.yml`: manual package build and GitHub Release publication via `workflow_dispatch`.
 - `CHANGELOG.md` — release notes (shown after an update); `FAQ.md` — frequently asked questions; `docs/backup-restore.en.md` — backups; `docs/release-process.en.md` — package build process; `docs/PACKAGED-INSTALLS.en.md` — install paths for firmware builders.
 
 ## Building packages
@@ -424,8 +423,8 @@ Delivery is OpenWrt packages only (`*.ipk` for 24.10, `*.apk` for 25.12), built 
    SDK=/path/to/openwrt-sdk sh build-packages.sh
    ```
    The result is `dist/packages/`: `*.ipk` or `*.apk`, `SHA256SUMS`, `manifest.json`.
-3. **Manual build in GitHub Actions.** Actions → **“Build Nightfall packages”** → **Run workflow** → choose `target` (`24.10-x86_64` or `25.12-mediatek-filogic`), optionally specify `version` and `jobs` → wait for completion → download and unpack the artifact with `dist/packages`. No signing secret is needed; no GitHub Release is created.
-4. **Verify the artifact.** In the unpacked directory run `sha256sum -c SHA256SUMS` and inspect `manifest.json` (version, target, package list). Then install or update using the instructions above (`--dir` / `--url` or `opkg`/`apk`).
+3. **Manual build and release publication in GitHub Actions.** Actions → **“Build Nightfall packages”** → **Run workflow** → choose `target` (`24.10-x86_64` or `25.12-mediatek-filogic`), optionally specify `version`, `jobs` and `publish` (default `true`). After the build, tag `v<version>-<target>-b<run>` and a GitHub Release are created with packages, `SHA256SUMS`, `manifest.json` and `install.sh`, `install-update.sh`, `uninstall.sh`. No signing secret is needed; there are no automatic push/tag builds.
+4. **Verify the release.** In the unpacked directory run `sha256sum -c SHA256SUMS` and inspect `manifest.json` (version, target, package list). Then install with the `curl`/`wget` one-liner above, or use `--dir` / `--url` / `--release TAG`.
 
 Details and integrity checks: [package build process](docs/release-process.en.md).
 

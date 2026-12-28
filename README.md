@@ -273,7 +273,7 @@ SDK=/path/to/openwrt-sdk sh build-packages.sh
 
 Результат — каталог `dist/packages/` с файлами `*.ipk` **или** `*.apk`, `SHA256SUMS` и `manifest.json`.
 
-**Сборка в GitHub Actions вручную:** Actions → **«Build Nightfall packages»** → **Run workflow** → выберите `target` (`24.10-x86_64` или `25.12-mediatek-filogic`), при необходимости задайте `version` и `jobs` → запустите → скачайте артефакт с `dist/packages` и распакуйте его. Автоматических сборок по push/тегам и публикации релизов нет, секрет подписи не используется. Подробности: [сборка пакетов](docs/release-process.md).
+**Сборка в GitHub Actions вручную:** Actions → **«Build Nightfall packages»** → **Run workflow** → выберите `target` (`24.10-x86_64` или `25.12-mediatek-filogic`), при необходимости задайте `version`, `jobs` и `publish` → запустите. По умолчанию после сборки **публикуется GitHub Release** с пакетами, `SHA256SUMS`, `manifest.json` и скриптами установки; тот же набор доступен артефактом Actions. Автоматических сборок по push/тегам и ключа подписи нет. Подробности: [сборка пакетов](docs/release-process.md).
 
 Перед переносом на роутер проверьте контрольные суммы в каталоге пакетов:
 
@@ -281,37 +281,33 @@ SDK=/path/to/openwrt-sdk sh build-packages.sh
 sha256sum -c SHA256SUMS
 ```
 
-### Установка скриптом
+### Установка одной командой (релиз GitHub)
 
-Скопируйте каталог `packages` на роутер (например, в `/tmp/packages`) и запустите:
+**`curl`:**
+```sh
+curl -fsSL https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install.sh | sh -s -- --yes --activate --apps
+```
+**`wget`:**
+```sh
+wget -qO- https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install.sh | sh -s -- --yes --activate --apps
+```
+
+Скрипт сам находит **последний релиз GitHub с пакетами под формат роутера** (`.ipk` для 24.10, `.apk` для 25.12), скачивает `SHA256SUMS` и пакеты, сверяет контрольные суммы, показывает план `opkg`/`apk` и устанавливает их. Источник `release:<tag>` сохраняется в `/etc/nightfall-packages` для последующих обновлений из LuCI и бота. Сам скрипт не подписан: запускайте его только из доверенного репозитория; целостность пакетов проверяется по `SHA256SUMS` через HTTPS.
+
+Аргументы передаются после `sh -s --`. Без `--yes` скрипт покажет план и спросит подтверждение. Для конкретного релиза добавьте `--release v1.32.2-24.10-x86_64-b1`.
+
+### Установка из локального каталога или HTTP
 
 ```sh
 sh install.sh --dir ./packages [--activate] [--apps] [--yes]
-```
-
-Вместо локального каталога можно указать HTTP-каталог с пакетами и `SHA256SUMS`:
-
-```sh
 sh install.sh --url http://<host>/nightfall/packages [--activate] [--apps] [--yes]
 ```
-
-Скрипт проверяет `SHA256SUMS`, показывает план действий пакетного менеджера и устанавливает пакеты через `opkg` (24.10) или `apk` (25.12).
-
-**Прямо по `curl` или `wget`** (скрипт не подписан: запускайте его только из доверенного репозитория, целостность самих пакетов проверяется по `SHA256SUMS`):
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install.sh | sh -s -- --url http://<host>/nightfall/packages --yes
-```
-```sh
-wget -qO- https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install.sh | sh -s -- --url http://<host>/nightfall/packages --yes
-```
-
-Аргументы передаются после `sh -s --`; вместо `--url` можно указать `--dir /tmp/packages`. Если `--yes` не задан, скрипт покажет план и спросит подтверждение. При установке через `--url` (или абсолютный `--dir`) источник автоматически сохраняется в `/etc/nightfall-packages` для последующих обновлений из интерфейса и бота.
 
 | Параметр | Что делает |
 | --- | --- |
 | `--dir ПУТЬ` | локальный каталог с пакетами, `SHA256SUMS` и `manifest.json` |
 | `--url БАЗОВЫЙ_URL` | HTTP-каталог с пакетами и `SHA256SUMS` |
+| `--release [TAG]` | релиз GitHub (по умолчанию — последний совместимый) |
 | `--check` | проверить пакеты и показать план без изменений |
 | `--yes` | подтвердить вопросы без запроса |
 | `--activate` | сразу выбрать Nightfall темой по умолчанию |
@@ -344,19 +340,22 @@ apk add --allow-untrusted ./luci-theme-nightfall*.apk ./luci-app-nightfall-monit
 
 ## Обновление
 
-Обновление — та же пакетная доставка; настройки в `/etc/nightfall-*` сохраняются. Скопируйте новый каталог `packages` на роутер и выполните:
+Обновление — та же пакетная доставка; настройки в `/etc/nightfall-*` сохраняются. Одной командой из последнего совместимого релиза:
 
 ```sh
-sh install-update.sh --dir ./packages [--check|--yes]
+curl -fsSL https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install-update.sh | sh -s -- --yes
+```
+```sh
+wget -qO- https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install-update.sh | sh -s -- --yes
 ```
 
-`--check` показывает план и версии без изменений, `--yes` применяет обновление без запроса. Поддерживается и `--url БАЗОВЫЙ_URL` для HTTP-каталога с `SHA256SUMS`. Скрипт сверяет `SHA256SUMS` и использует `opkg` (24.10) или `apk` (25.12). Напрямую обновление выполняется теми же командами `opkg install` / `apk add --allow-untrusted`, что и установка. Историю изменений смотрите в [CHANGELOG.md](CHANGELOG.md).
+`--check` показывает план и версии без изменений, `--release TAG` выбирает конкретный релиз, `--dir` / `--url` — локальный или HTTP-каталог. Скрипт сверяет `SHA256SUMS` и использует `opkg` (24.10) или `apk` (25.12). Историю изменений смотрите в [CHANGELOG.md](CHANGELOG.md).
 
 ### Обновление внутри пакета (из LuCI и Telegram-бота)
 
 Пакет `luci-app-nightfall-monitor` устанавливает `/usr/libexec/nightfall-update` (копия `install-update.sh`), разрешённый в rpcd только для команд `status`, `start`, `run`, `check`. Произвольные флаги из веб-интерфейса в пакетный менеджер не передаются.
 
-- **Откуда берутся пакеты.** Источник задаётся в `/etc/nightfall-packages` (одна строка: HTTP-базовый URL или абсолютный путь к каталогу с `SHA256SUMS`) либо в UCI: `uci set nightfall.packages_url=http://<host>/nightfall/packages; uci commit`. `install.sh --url ...` сохраняет источник автоматически. Без источника проверка возвращает `{"installed":"...","latest":"","new":0,"source":""}`, а запуск обновления сообщает об ошибке.
+- **Откуда берутся пакеты.** По умолчанию — последний совместимый релиз GitHub (`release:auto`). После установки релизом в `/etc/nightfall-packages` сохраняется `release:<tag>`; вручную можно задать URL, абсолютный путь к каталогу или `release:auto` в `/etc/nightfall-packages`, либо `uci set nightfall.packages_url=...; uci commit`.
 - **Проверка и запуск.** Бот (`/update` и кнопка «Установить») вызывает `nightfall-update check` и `nightfall-update start`. Проверка сравнивает версию установленной темы с `luci-theme-nightfall` из источника и отдаёт JSON `{"installed":"...","latest":"...","new":0|1,"source":"..."}`. Подсказка о новой версии в теме берёт номер из `version.json` в ветке `main`, а фактическая установка — из настроенного источника пакетов.
 - **Ход обновления.** `start` запускает `run` в фоне под блокировкой `/tmp/nightfall-update.lock` и пишет прогресс в `/tmp/nightfall-update.status` (`starting`, `downloading`, `verifying`, `checking`, `installing`, `done`, `error`). Перед установкой создаётся резервная копия `/etc/nightfall-*`, проверяются `SHA256SUMS` и план `opkg --noaction` / `apk add --simulate`; тема и dnsmasq не меняются без явного запроса.
 
@@ -430,7 +429,7 @@ apk del luci-app-nightfall-monitor luci-theme-nightfall nightfall-dns-observer
 - `nightfall-dns-observer/` — пассивный наблюдатель DNS (пакет `nightfall-dns-observer`).
 - `build-packages.sh` — сборка IPK/APK через OpenWrt SDK в `dist/packages/`.
 - `install.sh`, `install-update.sh`, `uninstall.sh` — установка, обновление и удаление пакетов на роутере.
-- `.github/workflows/build.yml` — ручная сборка пакетов через `workflow_dispatch`.
+- `.github/workflows/build.yml` — ручная сборка пакетов и публикация GitHub Release через `workflow_dispatch`.
 - `CHANGELOG.md` — история изменений (окно «Что нового» после обновления); `FAQ.md` — ответы на частые вопросы; `docs/backup-restore.md` — подробная инструкция по резервным копиям; `docs/release-process.md` — сборка пакетов; `docs/PACKAGED-INSTALLS.md` — пути установки для сборщиков прошивок.
 
 ## Сборка пакетов
@@ -443,8 +442,8 @@ apk del luci-app-nightfall-monitor luci-theme-nightfall nightfall-dns-observer
    SDK=/path/to/openwrt-sdk sh build-packages.sh
    ```
    Результат — `dist/packages/`: `*.ipk` или `*.apk`, `SHA256SUMS`, `manifest.json`.
-3. **Ручная сборка в GitHub Actions.** Actions → **«Build Nightfall packages»** → **Run workflow** → выберите `target` (`24.10-x86_64` или `25.12-mediatek-filogic`), при желании укажите `version` и `jobs` → дождитесь завершения → скачайте артефакт с `dist/packages` и распакуйте его. Секрет подписи не требуется; GitHub Release не создаётся.
-4. **Проверка артефакта.** В распакованном каталоге проверьте `sha256sum -c SHA256SUMS` и просмотрите `manifest.json` (версия, целевая платформа, список пакетов). Затем установите или обновитесь по инструкции выше (`--dir` / `--url` либо `opkg`/`apk`).
+3. **Ручная сборка и публикация релиза в GitHub Actions.** Actions → **«Build Nightfall packages»** → **Run workflow** → выберите `target` (`24.10-x86_64` или `25.12-mediatek-filogic`), при желании укажите `version`, `jobs` и `publish` (по умолчанию `true`). После сборки создаётся тег `v<version>-<target>-b<run>` и GitHub Release с пакетами, `SHA256SUMS`, `manifest.json` и скриптами `install.sh`, `install-update.sh`, `uninstall.sh`. Секрет подписи не нужен; автоматических сборок по push/тегам нет.
+4. **Проверка релиза.** В распакованном каталоге проверьте `sha256sum -c SHA256SUMS` и просмотрите `manifest.json` (версия, целевая платформа, список пакетов). Затем установитесь одной командой `curl`/`wget` из раздела «Установка», либо через `--dir` / `--url` / `--release TAG`.
 
 Подробный порядок и проверка целостности описаны в [процессе сборки пакетов](docs/release-process.md).
 

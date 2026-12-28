@@ -190,15 +190,72 @@ second=$(awk '/opkg remove/{print NR; exit}' "$CALLS")
 env $ENV NF_PM=opkg sh "$SRC/uninstall.sh" --wipe --yes > "$WORK/out9"
 [ ! -f "$WORK/root/etc/nightfall-prefs.json" ] || fail '--wipe left configs'
 
-# 10. Install records the update source; UI update check returns valid JSON without a source.
+# 10. Install records the update source; UI update check returns valid JSON.
 : > "$CALLS"
 env $ENV NF_PM=opkg sh "$SRC/install.sh" --yes > /dev/null
 grep -Fxq "$WORK/pkgs" "$WORK/root/etc/nightfall-packages" || fail 'update source not saved'
-env -u NF_PKG_DIR -u NF_PKG_URL NF_ROOT="$WORK/root" NF_TMP="$WORK/tmp" NF_PM=opkg \
-    NF_SOURCE_FILE="$WORK/absent" NF_UCI=false "$WORK/bin/nightfall-update" check > "$WORK/ui.json"
-grep -q '"latest":""' "$WORK/ui.json" || fail 'UI check did not return valid JSON without source'
+env $ENV NF_PM=opkg NF_UCI=false "$WORK/bin/nightfall-update" check > "$WORK/ui.json"
+grep -q '"latest":"' "$WORK/ui.json" || fail 'UI check did not return valid JSON'
 
-# 11. Shell syntax for every delivered script.
+# 11. GitHub release mode via fake wget. BusyBox sh prefers its built-in wget
+# applet over PATH, so this block runs only under a non-BusyBox shell.
+box=$(basename "$(readlink "/proc/$$/exe" 2>/dev/null || echo sh)")
+if [ "$box" != busybox ]; then
+mkdir -p "$WORK/assets"
+cp "$WORK/pkgs"/* "$WORK/assets/"
+cat > "$WORK/bin/wget" <<'WGET'
+#!/bin/sh
+dest=; url=
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -O) dest=$2; shift 2 ;;
+    -T) shift 2 ;;
+    -q) shift ;;
+    *) url=$1; shift ;;
+  esac
+done
+case "$url" in
+  *releases*) cat "$FAKE_RELEASES_JSON" > "$dest" ;;
+  */assets/*) f=${url##*/}; [ -f "$FAKE_ASSETS/$f" ] && cat "$FAKE_ASSETS/$f" > "$dest" || exit 1 ;;
+  *) exit 1 ;;
+esac
+WGET
+chmod 755 "$WORK/bin/wget"
+for f in luci-theme-nightfall_2.0_all.ipk luci-app-nightfall-monitor_2.0_all.ipk nightfall-dns-observer_1.0.0-r2_x86_64.ipk luci-theme-nightfall-9.9_all.apk; do
+  printf 'v2:%s\n' "$f" > "$WORK/assets/$f"
+done
+( cd "$WORK/assets" && sha256sum \
+    luci-theme-nightfall_2.0_all.ipk \
+    luci-app-nightfall-monitor_2.0_all.ipk \
+    nightfall-dns-observer_1.0.0-r2_x86_64.ipk \
+    luci-theme-nightfall-9.9_all.apk > SHA256SUMS )
+cat > "$WORK/releases.json" <<'EOT'
+[
+  {"tag_name":"v9.9-25.12","assets":[
+    {"browser_download_url":"http://assets.invalid/assets/SHA256SUMS"},
+    {"browser_download_url":"http://assets.invalid/assets/luci-theme-nightfall-9.9_all.apk"}
+  ]},
+  {"tag_name":"v2.0-24.10","assets":[
+    {"browser_download_url":"http://assets.invalid/assets/SHA256SUMS"},
+    {"browser_download_url":"http://assets.invalid/assets/luci-theme-nightfall_2.0_all.ipk"},
+    {"browser_download_url":"http://assets.invalid/assets/luci-app-nightfall-monitor_2.0_all.ipk"},
+    {"browser_download_url":"http://assets.invalid/assets/nightfall-dns-observer_1.0.0-r2_x86_64.ipk"},
+    {"browser_download_url":"http://assets.invalid/assets/luci-theme-nightfall-9.9_all.apk"}
+  ]}
+]
+EOT
+: > "$CALLS"
+env -u NF_PKG_DIR -u NF_PKG_URL NF_ROOT="$WORK/root" NF_TMP="$WORK/tmp" NF_PM=opkg \
+    NF_RELAPI=http://api.invalid/repos/x/releases NF_RELEASE=auto \
+    FAKE_RELEASES_JSON="$WORK/releases.json" FAKE_ASSETS="$WORK/assets" \
+    sh "$SRC/install.sh" --yes > "$WORK/out11"
+grepq 'opkg install' "$CALLS"
+grepq 'luci-theme-nightfall_2.0_all.ipk' "$CALLS"
+notgrepq '\.apk' "$CALLS"
+grep -Fxq 'release:v2.0-24.10' "$WORK/root/etc/nightfall-packages" || fail 'release source not saved'
+fi
+
+# 12. Shell syntax for every delivered script.
 for f in install.sh install-update.sh uninstall.sh build-packages.sh; do
   sh -n "$SRC/$f" || fail "syntax error in $f"
 done

@@ -23,9 +23,14 @@ on:
         options:
           - '2'
           - '4'
+      publish:
+        description: Publish a GitHub Release with built packages and scripts
+        required: true
+        default: true
+        type: boolean
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-${{ github.ref }}-${{ inputs.target }}
@@ -69,3 +74,25 @@ jobs:
           path: dist/packages/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish GitHub Release
+        if: ${{ inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.target }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          ver=${VERSION:-$(node -p "require('./luci-theme-nightfall/htdocs/luci-static/nightfall/version.json').version")}
+          tag="v${ver}-${TARGET}-b${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" \
+            dist/packages/* install.sh install-update.sh uninstall.sh \
+            --target "$GITHUB_SHA" \
+            --title "Nightfall ${ver} · ${TARGET}" \
+            --notes "Package build #${GITHUB_RUN_NUMBER} for ${TARGET}.
+
+          Verify the asset set: sha256sum -c SHA256SUMS
+          Install: sh install.sh --yes --activate --apps
+          Update: sh install-update.sh --yes
+          No signing key is used; package integrity is verified via SHA256SUMS over HTTPS."
+          echo "Published release: $tag"
