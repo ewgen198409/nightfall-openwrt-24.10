@@ -76,8 +76,9 @@ pkg_installed() {
 }
 
 installed_packages() {
-	for p in luci-theme-nightfall luci-app-nightfall-monitor nightfall-dns-observer \
-	         luci-i18n-nightfall-zh-cn luci-i18n-nightfall-monitor-zh-cn; do
+	# Remove dependents before their parents so opkg/apk need no --force-depends.
+	for p in luci-i18n-nightfall-monitor-zh-cn luci-i18n-nightfall-zh-cn \
+	         luci-app-nightfall-monitor luci-theme-nightfall nightfall-dns-observer; do
 		pkg_installed "$p" && printf '%s\n' "$p"
 	done
 }
