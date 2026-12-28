@@ -145,11 +145,12 @@ make -C "$SDK_DIR" defconfig > "$WORK/defconfig.log" 2>&1 ||
 
 printf 'Сборка пакетов (%s, %s)…\n' "$TARGET" "$EXT"
 build_log="$WORK/sdk-build.log"
-if ! make -C "$SDK_DIR" -j"$JOBS" \
+if ! make -C "$SDK_DIR" -j"$JOBS" V=s \
 	package/nightfall/luci-theme-nightfall/compile \
 	package/nightfall/luci-app-nightfall-monitor/compile \
 	package/nightfall/nightfall-dns-observer/compile > "$build_log" 2>&1; then
-	tail -n 60 "$build_log" >&2
+	grep -iE 'error:|failed|no such file|missing or empty|not found|permission denied|no space left' "$build_log" | tail -n 40 >&2
+	tail -n 30 "$build_log" >&2
 	die 'Сборка пакетов в SDK завершилась ошибкой'
 fi
 grep -E '^Готово:|package/nightfall/' "$build_log" | tail -n 10 || :
