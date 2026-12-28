@@ -234,6 +234,8 @@ fetch_release() {
 			die "$(tr_ dlrel 'Cannot fetch release' 'Не удалось получить релиз') $RELEASE"
 	fi
 	mkdir -p "$WORK/files"
+	# GitHub API may return minified single-line JSON; split fields onto lines.
+	awk '{ gsub(/\},[[:space:]]*\{/, "}\n{"); gsub(/,[[:space:]]*"/, ",\n\""); print }' "$json" > "$WORK/releases.flat"
 	awk -v ext="$EXT" '
 		/"tag_name"[[:space:]]*:/ {
 			t=$0; sub(/^.*"tag_name"[[:space:]]*:[[:space:]]*"/,"",t); sub(/".*$/,"",t); tag=t
@@ -258,7 +260,7 @@ fetch_release() {
 				}
 			}
 		}
-	' "$json" > "$WORK/release.assets"
+	' "$WORK/releases.flat" > "$WORK/release.assets"
 	[ -s "$WORK/release.assets" ] || die "$(tr_ norel "No compatible $EXT release found on GitHub" "Не найден совместимый релиз с пакетами $EXT на GitHub")"
 	tag=$(sed -n '1p' "$WORK/release.assets")
 	printf '%s\n' "$tag" > "$WORK/release.tag"

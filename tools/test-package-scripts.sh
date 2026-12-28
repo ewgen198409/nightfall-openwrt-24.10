@@ -244,6 +244,9 @@ cat > "$WORK/releases.json" <<'EOT'
   ]}
 ]
 EOT
+# GitHub API can return minified single-line JSON; keep it minified in this test.
+tr -d '\n' < "$WORK/releases.json" > "$WORK/releases.min.json"
+mv "$WORK/releases.min.json" "$WORK/releases.json"
 : > "$CALLS"
 env -u NF_PKG_DIR -u NF_PKG_URL NF_ROOT="$WORK/root" NF_TMP="$WORK/tmp" NF_PM=opkg \
     NF_RELAPI=http://api.invalid/repos/x/releases NF_RELEASE=auto \
