@@ -297,6 +297,17 @@ sh install.sh --url http://<host>/nightfall/packages [--activate] [--apps] [--ye
 
 Скрипт проверяет `SHA256SUMS`, показывает план действий пакетного менеджера и устанавливает пакеты через `opkg` (24.10) или `apk` (25.12).
 
+**Прямо по `curl` или `wget`** (скрипт не подписан: запускайте его только из доверенного репозитория, целостность самих пакетов проверяется по `SHA256SUMS`):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install.sh | sh -s -- --url http://<host>/nightfall/packages --yes
+```
+```sh
+wget -qO- https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install.sh | sh -s -- --url http://<host>/nightfall/packages --yes
+```
+
+Аргументы передаются после `sh -s --`; вместо `--url` можно указать `--dir /tmp/packages`. Если `--yes` не задан, скрипт покажет план и спросит подтверждение. При установке через `--url` (или абсолютный `--dir`) источник автоматически сохраняется в `/etc/nightfall-packages` для последующих обновлений из интерфейса и бота.
+
 | Параметр | Что делает |
 | --- | --- |
 | `--dir ПУТЬ` | локальный каталог с пакетами, `SHA256SUMS` и `manifest.json` |
@@ -341,7 +352,13 @@ sh install-update.sh --dir ./packages [--check|--yes]
 
 `--check` показывает план и версии без изменений, `--yes` применяет обновление без запроса. Поддерживается и `--url БАЗОВЫЙ_URL` для HTTP-каталога с `SHA256SUMS`. Скрипт сверяет `SHA256SUMS` и использует `opkg` (24.10) или `apk` (25.12). Напрямую обновление выполняется теми же командами `opkg install` / `apk add --allow-untrusted`, что и установка. Историю изменений смотрите в [CHANGELOG.md](CHANGELOG.md).
 
-### Обновление из интерфейса
+### Обновление внутри пакета (из LuCI и Telegram-бота)
+
+Пакет `luci-app-nightfall-monitor` устанавливает `/usr/libexec/nightfall-update` (копия `install-update.sh`), разрешённый в rpcd только для команд `status`, `start`, `run`, `check`. Произвольные флаги из веб-интерфейса в пакетный менеджер не передаются.
+
+- **Откуда берутся пакеты.** Источник задаётся в `/etc/nightfall-packages` (одна строка: HTTP-базовый URL или абсолютный путь к каталогу с `SHA256SUMS`) либо в UCI: `uci set nightfall.packages_url=http://<host>/nightfall/packages; uci commit`. `install.sh --url ...` сохраняет источник автоматически. Без источника проверка возвращает `{"installed":"...","latest":"","new":0,"source":""}`, а запуск обновления сообщает об ошибке.
+- **Проверка и запуск.** Бот (`/update` и кнопка «Установить») вызывает `nightfall-update check` и `nightfall-update start`. Проверка сравнивает версию установленной темы с `luci-theme-nightfall` из источника и отдаёт JSON `{"installed":"...","latest":"...","new":0|1,"source":"..."}`. Подсказка о новой версии в теме берёт номер из `version.json` в ветке `main`, а фактическая установка — из настроенного источника пакетов.
+- **Ход обновления.** `start` запускает `run` в фоне под блокировкой `/tmp/nightfall-update.lock` и пишет прогресс в `/tmp/nightfall-update.status` (`starting`, `downloading`, `verifying`, `checking`, `installing`, `done`, `error`). Перед установкой создаётся резервная копия `/etc/nightfall-*`, проверяются `SHA256SUMS` и план `opkg --noaction` / `apk add --simulate`; тема и dnsmasq не меняются без явного запроса.
 
 После обновления сессия LuCI перезапускается. Повторно войдите в том же браузере, чтобы увидеть окно «Что нового» с изменениями из `CHANGELOG.md` (подтверждается кнопкой «Понятно»; на чистой установке не показывается). Если файл журнала временно недоступен, попытка повторится при следующем входе.
 

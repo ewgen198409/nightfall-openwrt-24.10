@@ -148,11 +148,9 @@ if [ -z "$DIR$URL" ] && [ "$UI" = 1 ]; then
 		[ -z "$u" ] || URL=${u%/}
 	fi
 fi
-if [ -z "$DIR$URL" ]; then
+if [ -z "$DIR$URL" ] && [ "$UI" = 0 ]; then
 	[ -d dist/packages ] && DIR=dist/packages
 fi
-[ -n "$DIR$URL" ] || die "$(tr_ source 'Specify --dir PATH or --url BASE_URL' 'Укажите --dir ПУТЬ или --url URL')"
-
 WORK=$(mktemp -d "${TMP}/nightfall-update.XXXXXX") || exit 1
 trap 'rm -rf "$WORK"; [ "$LOCKED" = 1 ] && rmdir "$LOCK" 2>/dev/null || :' EXIT
 LOCKED=0
@@ -293,6 +291,7 @@ compare_versions() {
 }
 
 ui_check_json() {
+	[ -f "$WORK/selection" ] || : > "$WORK/selection"
 	inst=''; latest=''
 	# Prefer the theme package version as the user-visible Nightfall version.
 	p=luci-theme-nightfall
@@ -306,7 +305,7 @@ ui_check_json() {
 	[ -n "$latest" ] || latest=$(head -n1 "$WORK/selection" | while IFS= read -r f; do ver_from_file "$f"; done)
 	new=0
 	[ -n "$inst" ] && [ -n "$latest" ] && newer_ver "$latest" "$inst" && new=1
-	printf '{"installed":"%s","latest":"%s","new":%s}\n' "$inst" "$latest" "$new"
+	printf '{"installed":"%s","latest":"%s","new":%s,"source":"%s"}\n' "$inst" "$latest" "$new" "${URL:-${DIR:-}}"
 }
 
 backup_configs() {
@@ -388,6 +387,17 @@ verify_installed() {
 }
 
 detect_pm
+if [ -z "$DIR$URL" ]; then
+	if [ "$UI" = 1 ]; then
+		if [ "$CHECK" = 1 ]; then
+			ui_check_json
+			exit 0
+		fi
+		state error 100 "$(tr_ nosource_ui 'Update source not set: /etc/nightfall-packages or uci nightfall.packages_url' 'Источник обновлений не задан: /etc/nightfall-packages или uci nightfall.packages_url')"
+	fi
+	die "$(tr_ source 'Specify --dir PATH or --url BASE_URL' 'Укажите --dir ПУТЬ или --url URL')"
+fi
+
 prepare_source
 
 if [ "$CHECK" = 1 ]; then

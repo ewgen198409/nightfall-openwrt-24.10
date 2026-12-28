@@ -59,6 +59,8 @@ sh install-update.sh --dir ./packages [--check|--yes]
 
 Или напрямую: `opkg install ./*.ipk` (24.10) / `apk add --allow-untrusted ./*.apk` (25.12). Для удаления используйте `sh uninstall.sh [--theme-only|--wipe] [--yes]`.
 
+Для обновлений из LuCI и Telegram-бота (`/usr/libexec/nightfall-update`) укажите источник пакетов в `/etc/nightfall-packages` (HTTP URL или абсолютный путь) либо через `uci set nightfall.packages_url=...; uci commit`. `install.sh --url` сохраняет его автоматически.
+
 ## 5. Проверки после сборки
 
 - `sha256sum -c SHA256SUMS` проходит;

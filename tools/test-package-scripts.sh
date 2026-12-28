@@ -190,7 +190,15 @@ second=$(awk '/opkg remove/{print NR; exit}' "$CALLS")
 env $ENV NF_PM=opkg sh "$SRC/uninstall.sh" --wipe --yes > "$WORK/out9"
 [ ! -f "$WORK/root/etc/nightfall-prefs.json" ] || fail '--wipe left configs'
 
-# 10. Shell syntax for every delivered script.
+# 10. Install records the update source; UI update check returns valid JSON without a source.
+: > "$CALLS"
+env $ENV NF_PM=opkg sh "$SRC/install.sh" --yes > /dev/null
+grep -Fxq "$WORK/pkgs" "$WORK/root/etc/nightfall-packages" || fail 'update source not saved'
+env -u NF_PKG_DIR -u NF_PKG_URL NF_ROOT="$WORK/root" NF_TMP="$WORK/tmp" NF_PM=opkg \
+    NF_SOURCE_FILE="$WORK/absent" NF_UCI=false "$WORK/bin/nightfall-update" check > "$WORK/ui.json"
+grep -q '"latest":""' "$WORK/ui.json" || fail 'UI check did not return valid JSON without source'
+
+# 11. Shell syntax for every delivered script.
 for f in install.sh install-update.sh uninstall.sh build-packages.sh; do
   sh -n "$SRC/$f" || fail "syntax error in $f"
 done

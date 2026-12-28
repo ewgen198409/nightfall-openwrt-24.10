@@ -214,6 +214,20 @@ dry_run() {
 	[ -z "$bad" ] || die "$(tr_ removals 'Plan would remove unrelated packages' 'План удалит посторонние пакеты'): $(printf '%s' "$bad" | tr '\n' ' ')"
 }
 
+save_update_source() {
+	[ -n "$ROOT" ] || return 0
+	f="$ROOT/etc/nightfall-packages"
+	if [ -n "$URL" ]; then
+		printf '%s\n' "$URL" > "$f"
+		say "$(tr_ source_saved 'Update source saved to' 'Источник обновлений сохранён в') $f"
+	elif [ -n "$DIR" ]; then
+		case "$DIR" in
+			/*) printf '%s\n' "$DIR" > "$f"
+			    say "$(tr_ source_saved 'Update source saved to' 'Источник обновлений сохранён в') $f" ;;
+		esac
+	fi
+}
+
 post_install() {
 	rm -rf "$ROOT"/tmp/luci-indexcache.* "$ROOT"/tmp/luci-modulecache 2>/dev/null || :
 	if [ -z "$ROOT" ]; then
@@ -262,6 +276,7 @@ else
 	apk add --allow-untrusted "$@" || die "$(tr_ installfail 'Package installation failed' 'Ошибка установки пакетов')"
 fi
 post_install
+save_update_source
 [ "$ACTIVATE" = 0 ] || do_activate
 [ "$APPS" = 0 ] || do_apps
 say "$(tr_ done 'Nightfall packages installed. Refresh LuCI (Ctrl+F5).' 'Пакеты Nightfall установлены. Обновите LuCI (Ctrl+F5).')"

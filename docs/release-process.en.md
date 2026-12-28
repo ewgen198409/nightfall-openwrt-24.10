@@ -59,6 +59,8 @@ sh install-update.sh --dir ./packages [--check|--yes]
 
 Or directly: `opkg install ./*.ipk` (24.10) / `apk add --allow-untrusted ./*.apk` (25.12). To remove Nightfall use `sh uninstall.sh [--theme-only|--wipe] [--yes]`.
 
+For updates from LuCI and the Telegram bot (`/usr/libexec/nightfall-update`), configure the package source in `/etc/nightfall-packages` (HTTP URL or absolute path) or via `uci set nightfall.packages_url=...; uci commit`. `install.sh --url` saves it automatically.
+
 ## 5. Post-build checks
 
 - `sha256sum -c SHA256SUMS` passes;
