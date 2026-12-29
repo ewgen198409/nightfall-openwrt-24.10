@@ -142,6 +142,14 @@ want "dns: список NXDOMAIN" '["nope.example.org",2]' "$d"
 want "dns: типы запросов" '["A",5]' "$d"
 nowant "dns: чужие службы не считаются" "fake.test" "$d"
 d=$(NF_LOGREAD=true NF_UCI="$T/uci_off" sh "$N" top); want "dns: без запросов и без журнала — выключено" '"enabled":false' "$d"
+d=$(NF_DNSLOG="$T/dnslog-extra.txt" NF_UCI="$T/uci_dns_extra" sh "$N" top)
+want "dns: extra-формат — всего запросов" '"total":3' "$d"
+want "dns: extra-формат — NXDOMAIN" '"nx":2' "$d"
+want "dns: extra-формат — сайты" '["googlevideo.com",1]' "$d"
+want "dns: extra-формат — клиенты" '["192.168.1.190",2]' "$d"
+want "dns: extra-формат — список NXDOMAIN" '["gone.example.org",1]' "$d"
+nowant "dns: PTR-шум не попадает в сайты" "in-addr.arpa" "$d"
+nowant "dns: обратный NXDOMAIN не попадает в список" "192.168.1.188" "$d"
 
 # маршрут с потерями и bufferbloat (заглушки)
 printf '#!/bin/sh\ncat <<X\ntraceroute to 1.1.1.1\n 1  192.168.7.1  0.5 ms  0.4 ms  0.4 ms\n 2  * * *\n 3  10.0.0.1  5.0 ms  * 7.0 ms\nX\n' > "$T/bin/traceroute"; chmod +x "$T/bin/traceroute"

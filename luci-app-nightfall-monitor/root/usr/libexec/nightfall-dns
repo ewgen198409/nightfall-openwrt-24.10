@@ -31,17 +31,26 @@ function top(arr, lim, name,   best, bc, k, r, first, done) {
 	}
 	printf "]"
 }
-/dnsmasq\[[0-9]+\]: query\[/ {
-	if (!match($0, /query\[[A-Za-z0-9]+\] [^ ]+ from [0-9a-fA-F:.]+/)) next
-	s = substr($0, RSTART, RLENGTH); split(s, a, " ")
-	t = substr(a[1], 7); sub(/\]$/, "", t)
-	d = tolower(a[2]); ip = a[4]
-	total++; ty[t]++; st[site(d)]++; cl[ip]++
-	next
-}
-/dnsmasq\[[0-9]+\]: (config|reply) [^ ]+ is (NXDOMAIN|NODATA)/ {
-	if (match($0, /(config|reply) [^ ]+ is NXDOMAIN/)) { s = substr($0, RSTART, RLENGTH); split(s, a, " "); nx++; nxd[tolower(a[2])]++ }
-	next
+/dnsmasq\[[0-9]+\]:/ {
+	line = $0
+	sub(/^.*dnsmasq\[[0-9]+\]:[ ]*/, "", line)
+	# log-queries=extra (dnsmasq 2.93, /tmp/nightfall-dns.log): <id> <client>/<port> <message>
+	sub(/^[0-9]+ [0-9a-fA-F:.]+\/[0-9]+ /, "", line)
+	if (match(line, /^query\[[A-Za-z0-9]+\] [^ ]+ from [0-9a-fA-F:.]+/)) {
+		s = substr(line, RSTART, RLENGTH); split(s, a, " ")
+		t = substr(a[1], 7); sub(/\]$/, "", t)
+		d = tolower(a[2]); sub(/\.$/, "", d); ip = a[4]
+		# Локальные обратные запросы (PTR / in-addr.arpa) — не статистика сайтов.
+		if (t == "PTR" || d ~ /\.(in-addr|ip6)\.arpa$/) next
+		total++; ty[t]++; st[site(d)]++; cl[ip]++
+		next
+	}
+	if (match(line, /^(config|reply) [^ ]+ is NXDOMAIN/)) {
+		s = substr(line, RSTART, RLENGTH); split(s, a, " ")
+		d = tolower(a[2]); sub(/\.$/, "", d)
+		if (d ~ /^[0-9a-fA-F.:]+$/ || d ~ /\.(in-addr|ip6)\.arpa$/) next
+		nx++; nxd[d]++
+	}
 }
 END {
 	en = (total > 0 || lq == "1") ? "true" : "false"

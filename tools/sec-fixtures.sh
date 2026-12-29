@@ -124,3 +124,19 @@ Mon Nov 16 02:10:07 2026 authpriv.warn dropbear[5]: query[A] fake.test from 1.2.
 DNSLOG
 printf '#!/bin/sh\ncat %s\n' "$T/dnslog.txt" > "$T/dnslogread"; chmod +x "$T/dnslogread"
 printf '#!/bin/sh\n[ "$3" = "dhcp.@dnsmasq[0].logqueries" ] && echo 1\n' > "$T/uci_dns"; chmod +x "$T/uci_dns"
+# dnsmasq 2.93 с log-queries=extra (logfacility=/tmp/nightfall-dns.log)
+cat > "$T/dnslog-extra.txt" <<'DNSLOG'
+Dec 29 12:06:52 dnsmasq[1]: 483438 127.0.0.1/34611 query[PTR] 188.1.168.192.in-addr.arpa from 127.0.0.1
+Dec 29 12:06:52 dnsmasq[1]: 483438 127.0.0.1/34611 config 192.168.1.188 is NXDOMAIN
+Dec 29 12:06:59 dnsmasq[1]: 483440 192.168.1.190/56808 query[AAAA] otel.cline.bot from 192.168.1.190
+Dec 29 12:07:02 dnsmasq[1]: 483441 192.168.1.190/37646 query[A] rr2.sn-xguxaxjvh-bvwe.googlevideo.com from 192.168.1.190
+Dec 29 12:07:04 dnsmasq[1]: 483442 192.168.1.230/39150 query[A] www.cbr.ru from 192.168.1.230
+Dec 29 12:07:05 dnsmasq[1]: 483443 192.168.1.230/39150 reply gone.example.org is NXDOMAIN
+Dec 29 12:07:06 dnsmasq[1]: 483444 127.0.0.1/59205 reply bad.example.net is NXDOMAIN
+DNSLOG
+cat > "$T/uci_dns_extra" <<UCI
+#!/bin/sh
+[ "\$3" = "dhcp.@dnsmasq[0].logqueries" ] && echo 1
+[ "\$3" = "dhcp.@dnsmasq[0].logfacility" ] && echo "$T/dnslog-extra.txt"
+UCI
+chmod +x "$T/uci_dns_extra"
