@@ -1,7 +1,9 @@
 	/* ---------- версия темы и проверка обновлений ----------
-	 * Версия лежит в version.json рядом с темой (её пишет сборка релиза). Раз в неделю браузер (не роутер) спрашивает у GitHub,
-	 * какой релиз последний, и сравнивает номера. Ставить ничего не будет: только подсказка. Отключается в панели. */
-	var REPO = 'Nikolai752/nightfall-openwrt', UKEY = 'nightfall-upd-v', verInfo = null;
+	 * Версия лежит в version.json рядом с темой (её пишет сборка релиза). Наличие обновления
+	 * сообщает встроенный /usr/libexec/nightfall-update check: он знает настроенный источник
+	 * пакетов и возвращает {"installed","latest","new","source"}. Резервный вариант —
+	 * version.json в main нашего репозитория. Ставить что-то показывает только подсказка. */
+	var REPO = 'ewgen198409/nightfall-openwrt-24.10', UKEY = 'nightfall-upd-v', verInfo = null;
 	function versionParts(s) {
 		var m = /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/i.exec(String(s || '').trim());
 		if (!m) return null;
@@ -25,7 +27,8 @@
 		return false;
 	}
 	function updCache() { try { return JSON.parse(window.localStorage.getItem(UKEY) || 'null'); } catch (e) { return null; } }
-	function updAvail() { var c = updCache(); return verInfo && c && c.tag && isNewer(verInfo.version, c.tag) ? c.tag : ''; }
+	/* Кэш старого формата (без поля new) мог прийти из другого репозитория — игнорируем. */
+	function updAvail() { var c = updCache(); return c && c.new === 1 && typeof c.tag === 'string' && c.tag ? c.tag : ''; }
 	function paintVer() {
 		var tag = updAvail();
 		if (refs.ver) refs.ver.textContent = verInfo ? 'Nightfall v' + verInfo.version + (verInfo.build ? tr(' · сборка ') + verInfo.build : '') : tr('Версия не определена (файл version.json не найден)');
@@ -38,21 +41,31 @@
 			verInfo = d && typeof d.version === 'string' ? d : null; paintVer(); checkWhatsNew(); loginCheck();
 		}).catch(function () { /* без версии просто не показываем */ });
 	}
-	/* Доставка пакетная, без GitHub Releases: актуальную версию берём из version.json
-	 * в ветке main (raw.githubusercontent.com, без лимитов API). */
+	/* Источник обновлений — настроенный релиз в /usr/libexec/nightfall-update. */
 	function getLatestTag() {
-		function ok(t) { return typeof t === 'string' && /^v?\d+(\.\d+){0,2}$/.test(t) ? t : ''; }
-		return window.fetch('https://raw.githubusercontent.com/' + REPO + '/main/luci-theme-nightfall/htdocs/luci-static/nightfall/version.json?' + Math.floor(Date.now() / 300000), { cache: 'no-store' })
-			.then(function (r) { if (!r.ok) throw new Error('raw'); return r.json(); })
-			.then(function (d) { var t = ok(d && d.version); if (!t) throw new Error('raw-version'); return t; });
+		return updExec('check').then(function (d) {
+			if (d && d.source && typeof d.latest === 'string' && d.latest) {
+				return { tag: d.latest, fresh: +d.new === 1 };
+			}
+			throw new Error('no-source');
+		}).catch(function () {
+			/* Резерв: version.json в main нашего репозитория (raw, без лимитов API). */
+			return window.fetch('https://raw.githubusercontent.com/' + REPO + '/main/luci-theme-nightfall/htdocs/luci-static/nightfall/version.json?' + Math.floor(Date.now() / 300000), { cache: 'no-store' })
+				.then(function (r) { if (!r.ok) throw new Error('raw'); return r.json(); })
+				.then(function (d) {
+					var t = d && typeof d.version === 'string' && /^v?\d+(\.\d+){0,2}$/.test(d.version) ? d.version : '';
+					if (!t) throw new Error('raw-version');
+					return { tag: t, fresh: verInfo ? isNewer(verInfo.version, t) : false };
+				});
+		});
 	}
 	function checkUpdate(manual, announce) {
 		if (!window.fetch) return;
 		if (manual && refs.updNote) { refs.updNote.textContent = tr('Проверяю…'); refs.updNote.classList.remove('bad'); }
-		getLatestTag().then(function (tag) {
-			try { window.localStorage.setItem(UKEY, JSON.stringify({ tag: tag, t: Date.now() })); } catch (e) { /* ignore */ }
+		getLatestTag().then(function (res) {
+			try { window.localStorage.setItem(UKEY, JSON.stringify({ tag: res.tag, new: res.fresh ? 1 : 0, t: Date.now() })); } catch (e) { /* ignore */ }
 			paintVer(); if (announce) offerUpdate(false);
-			if (manual && refs.updNote && !updAvail()) { refs.updNote.textContent = tr('Установлена последняя версия (%s).').format(/^v/i.test(tag) ? tag : 'v' + tag); refs.updNote.classList.remove('bad'); }
+			if (manual && refs.updNote && !updAvail()) { refs.updNote.textContent = tr('Установлена последняя версия (%s).').format(/^v/i.test(res.tag) ? res.tag : 'v' + res.tag); refs.updNote.classList.remove('bad'); }
 		}).catch(function () {
 			if (announce) offerUpdate(false);
 			if (manual && refs.updNote) { refs.updNote.textContent = tr('Не удалось проверить версию в репозитории. Попробуйте позже.'); refs.updNote.classList.add('bad'); }
@@ -145,7 +158,7 @@
 	var SKIPKEY = 'nightfall-upd-skip', SEENKEY = 'nightfall-seen-ver', ACKKEY = 'nightfall-whatsnew-ack-v1', updModal = null, updBusy = false;
 	function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
 	function lsSet(k, v) { try { if (v === null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
-	function fullTag(t) { return /^v/i.test(t) ? t : 'v' + t; }
+	function fullTag(t) { return /^(v|\d+\.\d+\.\d+\.)/i.test(String(t || '')) ? t : 'v' + t; }
 	function updExec(arg) {
 		var env = sid();
 		if (!env || !window.fetch) return Promise.reject(new Error('nosession'));

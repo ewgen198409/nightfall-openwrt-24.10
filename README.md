@@ -1,4 +1,5 @@
-# Nightfall для OpenWrt
+# Nightfall для OpenWrt 24.10 x86-64
+  !!! Будет работать и на других архитектурах 24.10, кроме dns-observer но не критичен для работы.
 
 **Русский** | [English](README.en.md) | [简体中文](README.zh-CN.md) | [FAQ: частые проблемы](FAQ.md) | [Документация](docs/README.md)
 
@@ -356,7 +357,7 @@ wget -qO- https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/
 Пакет `luci-app-nightfall-monitor` устанавливает `/usr/libexec/nightfall-update` (копия `install-update.sh`), разрешённый в rpcd только для команд `status`, `start`, `run`, `check`. Произвольные флаги из веб-интерфейса в пакетный менеджер не передаются.
 
 - **Откуда берутся пакеты.** По умолчанию — последний совместимый релиз GitHub (`release:auto`). После установки релизом в `/etc/nightfall-packages` сохраняется `release:<tag>`; вручную можно задать URL, абсолютный путь к каталогу или `release:auto` в `/etc/nightfall-packages`, либо `uci set nightfall.packages_url=...; uci commit`.
-- **Проверка и запуск.** Бот (`/update` и кнопка «Установить») вызывает `nightfall-update check` и `nightfall-update start`. Проверка сравнивает версию установленной темы с `luci-theme-nightfall` из источника и отдаёт JSON `{"installed":"...","latest":"...","new":0|1,"source":"..."}`. Подсказка о новой версии в теме берёт номер из `version.json` в ветке `main`, а фактическая установка — из настроенного источника пакетов.
+- **Проверка и запуск.** Бот (`/update` и кнопка «Установить») и блок «О теме» вызывают `nightfall-update check` и `nightfall-update start`. Проверка сравнивает версию установленной темы с `luci-theme-nightfall` из настроенного источника и отдаёт JSON `{"installed":"...","latest":"...","new":0|1,"source":"..."}`. Подсказка о новой версии, «Страница релизов» и «Что изменится» в теме используют этот же источник и репозиторий `ewgen198409/nightfall-openwrt-24.10` (резерв для подсказки — `version.json` в `main`).
 - **Ход обновления.** `start` запускает `run` в фоне под блокировкой `/tmp/nightfall-update.lock` и пишет прогресс в `/tmp/nightfall-update.status` (`starting`, `downloading`, `verifying`, `checking`, `installing`, `done`, `error`). Перед установкой создаётся резервная копия `/etc/nightfall-*`, проверяются `SHA256SUMS` и план `opkg --noaction` / `apk add --simulate`; тема и dnsmasq не меняются без явного запроса.
 
 После обновления сессия LuCI перезапускается. Повторно войдите в том же браузере, чтобы увидеть окно «Что нового» с изменениями из `CHANGELOG.md` (подтверждается кнопкой «Понятно»; на чистой установке не показывается). Если файл журнала временно недоступен, попытка повторится при следующем входе.

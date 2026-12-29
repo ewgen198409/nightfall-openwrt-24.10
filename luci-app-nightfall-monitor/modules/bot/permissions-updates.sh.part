@@ -14,7 +14,7 @@ cmd_update() {  # проверка по кнопке: сообщает и о т�
 	if [ -z "$l" ]; then reply "⚠️ Не удалось проверить обновления (нет источника пакетов). Установлена версия ${i:-?}." "$KB_BACK"
 	elif [ "$n" = 1 ]; then reply "📦 Доступна новая версия Nightfall: $l (у вас $i).
 
-📝 https://github.com/Nikolai752/nightfall-openwrt/blob/main/CHANGELOG.md
+📝 https://github.com/ewgen198409/nightfall-openwrt-24.10/blob/main/CHANGELOG.md
 
 🔐 Установка проверяет SHA256SUMS и обновляет пакеты через opkg/apk; настройки /etc/nightfall-* сохраняются." "$KB_UPD"
 	else reply "✅ Установлена последняя версия Nightfall: ${i:-?}." "$KB_BACK"; fi
@@ -39,15 +39,17 @@ upd_auto() {
 	now=$(date +%s); last=$(cat "$DIR/bot.updchk" 2>/dev/null)
 	[ -n "$last" ] && [ $((now - last)) -lt "${NF_UPDEVERY:-21600}" ] && return 0
 	echo "$now" > "$DIR/bot.updchk"
-	j=$(upd_json); l=$(upd_field "$j" latest); n=$(upd_field "$j" new); i=$(upd_field "$j" installed)
+	j=$(upd_json); l=$(upd_field "$j" latest); n=$(upd_field "$j" new); i=$(upd_field "$j" installed); s=$(upd_field "$j" source)
 	[ "$n" = 1 ] && [ -n "$l" ] || return 0
 	[ "$(cat "$DIR/bot.updskip" 2>/dev/null)" = "$l" ] && return 0
 	[ "$(cat "$DIR/bot.updseen" 2>/dev/null)" = "$l" ] && return 0
 	echo "$l" > "$DIR/bot.updseen"
+	url=https://github.com/ewgen198409/nightfall-openwrt-24.10/releases
+	case "$s" in release:*) url="$url/tag/${s#release:}" ;; esac
 	MID=""
 	reply "📦 Вышла новая версия Nightfall: $l (у вас $i).
 
-📝 https://github.com/Nikolai752/nightfall-openwrt/releases/tag/v$l" "$KB_UPD"
+📝 $url" "$KB_UPD"
 }
 # Единая проверка в цикле бота, в том числе после перезапуска во время установки.
 upd_done() {
