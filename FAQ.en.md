@@ -10,6 +10,10 @@ The [v1.31.0 notes](docs/audit-v1.31.0.md#english) explain how IP reassignment a
 
 Connected an extender through transparent WDS? The [native WDS guide](docs/native-wds.md) explains why Nightfall shows downstream devices while the stock wireless association list labels only the connected radio peer. Client signal measurements remain on the extender.
 
+## How do I search Winter Blue and restore snowfall?
+
+The village panel currently uses Russian labels. Search by part of a section name. Enter opens the first result and Esc clears the query. If snow stops, check density, Nightfall animation and system reduced motion. Open Диагностика to check frame rate. Hard refresh after an upgrade. [Winter Blue](docs/WINTER-BLUE.en.md)
+
 ## Contents
 
 - [Installation and updates](#installation-and-updates)
@@ -37,7 +41,7 @@ wget -qO- https://raw.githubusercontent.com/Nikolai752/nightfall-openwrt/main/in
 The script detects the latest version and finishes with a message such as **Installed version X (was Y)**. To check versions without installing: **... | sh -s -- --check**. To install a specific published version: **... | sh -s -- --version vX.Y.Z** (replace this with an existing release tag). After installation, select the theme under **System → System → Language and Style** (or add **--activate** to the command).
 
 ### How can I preview a translation without installing or changing LuCI settings?
-Download and verify the [v1.32.2 installer](docs/PACKAGED-INSTALLS.en.md). Run `sh install-update.sh --help --lang en` for English or `sh install-update.sh --help --lang zh-cn` for Simplified Chinese. The option applies to this run only. If neither LuCI nor the SSH environment specifies a supported language, the installer uses Russian.
+Download and verify the [installer of the selected published release](docs/PACKAGED-INSTALLS.en.md). Run `sh install-update.sh --help --lang en` for English or `sh install-update.sh --help --lang zh-cn` for Simplified Chinese. The option applies to this run only. If neither LuCI nor the SSH environment specifies a supported language, the installer uses Russian.
 
 ### Why is the TAR update refused on a packaged installation?
 The regular updater checks installed package names and stops on a conflict to avoid overwriting packaged files. Do not remove packages by hand. Since 1.32.0, APK users can [migrate to TAR over SSH](docs/PACKAGED-INSTALLS.en.md). For opkg, use the builder’s feed or a new firmware image.
@@ -250,7 +254,11 @@ To display the bot's buttons, send **/menu** to it. The bot responds only to its
 First open your bot in Telegram and press **Start** (or send it any message), then click **Detect chat ID** again. If requests to **api.telegram.org** cannot get through, configure a proxy or VPN interface as described above.
 
 ### The live "Status" message is replaced with plain text
-Send **/widget** to the bot. It reports whether **Live widgets in bot** is enabled, whether the chat is private (widgets are not available in group chats), whether the template is present, and what Telegram returned after the last failed request. Common causes include a Telegram client update or temporary API failure (the widget should return automatically), a reset setting (enable it again under **Monitor → TG Bot**), or an unreachable **api.telegram.org** (configure a proxy or VPN interface). If **/widget** returns **INPUT_MEDIA_WIDGET_NOT_ALLOWED**, Telegram itself rejected the request: widgets are being rolled out gradually and are not available to every account yet. The bot is not broken; the status is sent as text, and the widget will return when Telegram allows it. For any other result, attach the **/widget** response to an Issue.
+Send `/widget` to check the setting, chat type, template and last delivery error. Check **Monitor → TG Bot → Live widgets** and try `/status` in a private chat with the bot. Group, forwarded and inline widgets currently work only on Telegram’s test server. [Telegram widget availability](https://core.telegram.org/bots/widgets#availability)
+
+`INPUT_MEDIA_WIDGET_NOT_ALLOWED` means Telegram declined to send the widget. The code alone does not establish a cause or a date when this may change. In a private chat with widgets enabled, Nightfall then updates one text message every 15 seconds for 2 minutes. Press Stop or open the menu to end updates early. If Telegram accepted the widget but the app shows only the caption, use `/live` to start the same text mode. Each `/status` retries HTML.
+
+A visible card requests data every 6 seconds. Disabling widgets stops the bot from returning fresh readings to earlier cards. The last displayed readings remain in the message. Once you enable widgets again, tap the card or send `/status` for a new one.
 
 ### The backup does not contain the Telegram token or proxy
 This is intentional: **TG_TOKEN** and **TG_PROXY** are not written to the archive. During restoration, the current values are preserved from the router configuration if they are set. When moving a backup to a new router, enter the token and proxy manually. Do not extract the archive manually over **/etc** or **/**: use the validation and safe restoration procedure in Telegram, or run **/usr/libexec/nightfall-backup list** and **/usr/libexec/nightfall-backup restore**. See the [backup and restore guide (in Russian)](docs/backup-restore.en.md) for details.
@@ -266,6 +274,11 @@ The archive does not contain OpenWrt network settings. Only Nightfall settings a
 ---
 
 ## Theme appearance and settings
+
+### The save bar covers an open dropdown in Liquid Glass ([#238](https://github.com/Nikolai752/nightfall-openwrt/issues/238))
+
+For example Network → DNS → Logging → Log facility, or Cache → Cache arbitrary resource records. This is a Glass stacking issue, not a DNS service malfunction. Version 1.33.2 corrects the stacking order while the list is open. Update to the signed stable v1.33.2 or newer **once it is published**, sign in to LuCI again and press Ctrl+F5; on a phone, close and reopen the page or web app. Until the update is available, temporarily choose Windows 11 (Mica/Fluent) in Personalization. If the problem persists, include the Nightfall version, browser, theme style, viewport size and specific form field; redact IP/MAC addresses and private details from screenshots.
+
 
 ### Where did the buttons below Overview go?
 
@@ -328,6 +341,10 @@ Phones using a **Private Wi-Fi Address** use a randomized MAC address, so the ma
 ### Why are some clients missing in Wi-Fi now, and why are there gaps in the signal chart?
 
 If a Wi-Fi interface does not respond, Overview warns you and keeps clients from the interfaces it could read. A successful empty list is different from a read failure. Clients behind a repeater depend on DHCP and neighbor information, and the signal shown for them is the router-to-repeater link. In Resource Monitor → Wi-Fi, a gap is a missing sample, not 0 dBm. Select a point to check its time. Points older than one hour are five-minute averages.
+
+### Why is there no Wi-Fi channel recommendation or the last speed reading shows a dash?
+
+Each radio has its own scan result. A driver failure, timeout or incomplete result does not mean a channel is free; results from other radios remain visible. The speed test uses its saved source and schedule, and a failed last test is not replaced by an older successful reading. Only an active speed test is polled while monitoring is paused. If the problem recurs, report your model, OpenWrt version and reproduction steps without sharing addresses or device names.
 
 ### Can I add another domain or remove one address?
 

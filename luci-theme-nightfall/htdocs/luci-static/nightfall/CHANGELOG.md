@@ -1,3 +1,84 @@
+## v1.33.2 · Исправление раскрывающихся списков Liquid Glass
+
+- **Формы LuCI.** Открытые раскрывающиеся списки в стеклянных карточках (например, «Сеть → DNS → Журнал» и «Кэш») больше не перекрываются панелью «Сохранить и применить / Сохранить / Сброс». В обычных и вложенных формах исправлен порядок слоёв только на время открытия списка; после закрытия исходный порядок восстанавливается. Одиночный и множественный выбор, модальные окна и мобильная навигация сохранены.
+- **Проверка.** Добавлен браузерный регрессионный тест с проверкой реальных кликов и касаний, светлого и тёмного Glass, отключённого стекла и Fluent. Это визуальное исправление: DNS Observer, учёт трафика, история, службы и установщик не менялись. Проверено на синтетических данных и обработчиках LuCI 25.12 в браузере; отдельного испытания на физическом роутере не проводилось.
+- После обновления войдите в LuCI заново, на компьютере нажмите Ctrl+F5, на телефоне повторно откройте страницу или веб-приложение. Спасибо [pronuman](https://github.com/pronuman) за [отчёт со снимками в #238](https://github.com/Nikolai752/nightfall-openwrt/issues/238#issuecomment-8169898178).
+
+### English
+
+## v1.33.2 · Liquid Glass dropdown layout fix
+
+- **LuCI forms.** Open dropdown lists within Glass cards (for example Network → DNS → Logging and Cache) no longer appear behind the “Save & apply / Save / Reset” bar. The stacking order of standard and nested forms changes only while a dropdown is open and is restored on close. Single and multiple selection, modal dialogs and mobile navigation remain available.
+- **Verification.** Added a browser regression test for real clicks and taps, light and dark Glass, glass-disabled mode and Fluent. This is a visual fix: DNS Observer, traffic accounting, history, services and the installer are unchanged. Validated with synthetic data and LuCI 25.12 widget handlers in a browser; no separate physical-router test was performed.
+- After updating, sign in again and press Ctrl+F5 on desktop; on a phone, close and reopen the page or web app. Thanks to [pronuman](https://github.com/pronuman) for the [screenshots in #238](https://github.com/Nikolai752/nightfall-openwrt/issues/238#issuecomment-8169898178).
+
+### 中文
+
+## v1.33.2 · 修复 Liquid Glass 下拉列表层级
+
+- **LuCI 表单。** Glass 卡片中打开的下拉列表（例如“网络 → DNS → 日志”和“缓存”）不再被“保存并应用 / 保存 / 重置”操作栏遮挡。普通表单与嵌套表单仅在下拉列表打开时调整层级，关闭后恢复原有层级。单选、多选、模态窗口和移动端导航保持可用。
+- **验证。** 新增浏览器回归测试，覆盖实际点击和触摸、浅色与深色 Glass、关闭玻璃效果及 Fluent。此次仅修复界面显示，DNS Observer、流量统计、历史记录、服务和安装程序不变。使用模拟数据与 LuCI 25.12 原生控件处理程序进行了浏览器测试，未单独进行实体路由器测试。
+- 更新后请重新登录 LuCI，电脑端按 Ctrl+F5，手机端关闭并重新打开网页或 Web 应用。感谢 [pronuman](https://github.com/pronuman) 在 [#238 中提供截图反馈](https://github.com/Nikolai752/nightfall-openwrt/issues/238#issuecomment-8169898178)。
+
+## v1.33.1 · Надёжность статистики, диагностики и Telegram
+
+- **Wi-Fi и диагностика.** Сканирование ведёт отдельный статус каждого интерфейса. Ошибка драйвера, таймаут или неполный результат больше не выдаются за свободный канал; данные других радиомодулей сохраняются. Убраны конфликты параллельных сканирований. Замер скорости использует сохранённый источник и расписание, ждёт сохранения настроек и не подменяет неудачный результат прошлым успешным. Повреждённая история браузера не блокирует монитор; длинные результаты диагностики переносятся, а нетипичный вывод df не ломает JSON. [#352](https://github.com/Nikolai752/nightfall-openwrt/pull/352)
+- **Учёт трафика и история USB.** Суточные итоги WAN используют точные приращения байтов до округления скорости. При смене даты и штатной остановке сохраняются накопленные итоги. При ошибке записи приращения ожидают повторной записи в RAM с привязкой к дате; сбой записи WAN не останавливает сохранение остальных файлов на доступный USB. При восстановлении истории сохраняются оба дополнительных счётчика Steer. Штатная остановка в момент замены файла не удваивает отложенные приращения. [#353](https://github.com/Nikolai752/nightfall-openwrt/pull/353)
+- **DNS Observer 1.0.0-r3.** Исправлена загрузка старых четырёхколоночных DNS-карт; неизменившаяся карта больше не перезаписывается, отсутствующий файл создаётся заново. Счётчик записей в LuCI исключает заголовок и просроченные данные. Правила классификации приложений не изменены.
+- **Telegram и настройки.** Параллельные уведомления резервируют место в часовом лимите под блокировкой, будущие отметки после перевода часов игнорируются, многострочные ошибки возвращаются корректным JSON. Исправлена обработка десятичных настроек и квот с ведущими нулями.
+- **LuCI и резервные копии.** Исправлены фон и логотип входа, синхронизация настроек, обработка запоздавшего ответа погоды, сброс устаревших показателей «Обзора», появление новых ядер и проверка результата Wake-on-LAN. Ротация удаляет только старые завершённые архивы установленного формата для текущего роутера, не затрагивает другие устройства с похожим именем и сохраняет только что созданный архив.
+- **Живой статус Telegram.** При отказе Telegram с `INPUT_MEDIA_WIDGET_NOT_ALLOWED` бот показывает одну текстовую карточку и обновляет её каждые 15 секунд в течение 2 минут; `/live` запускает этот режим напрямую. Работает для владельца в личном чате при включённых живых виджетах, остановка доступна кнопкой. Отключение настройки прекращает передачу свежих показаний ранее отправленным виджетам; уже показанные данные остаются. Настоящий HTML-виджет зависит от доступности функции Telegram. [#354](https://github.com/Nikolai752/nightfall-openwrt/pull/354)
+- **Проверки.** Добавлены регрессии для диагностики, восстановления истории, DNS, Telegram, квот и темы. Обновлены инструкции на трёх языках. Проверки используют синтетические данные и изолированные среды; изменения ещё не проверены на физическом роутере.
+
+### English
+
+## v1.33.1 · More reliable statistics, diagnostics and Telegram
+
+- **Wi-Fi and diagnostics.** Each interface reports its own scan status. Driver errors, timeouts and incomplete scans are no longer treated as free channels; readings from other radios are retained. Concurrent scans no longer share a temporary result file. The speed test loads the saved source and schedule, waits for settings to be saved and never substitutes the previous successful reading for a failed test. Corrupt browser history cannot prevent the monitor from opening; long diagnostic output wraps, and unusual df output no longer breaks the summary JSON. [#352](https://github.com/Nikolai752/nightfall-openwrt/pull/352)
+- **Traffic accounting and USB history.** Daily WAN totals use exact byte-counter increments before rate rounding. Accumulated totals are saved at the day change and on graceful stop. During a write failure, increments remain queued by date in RAM until a successful retry; a localized WAN write failure does not stop the rest of the history from being saved to an available USB drive. Both extra Steer counters survive history restoration. A graceful stop during file replacement cannot replay the queued increments. [#353](https://github.com/Nikolai752/nightfall-openwrt/pull/353)
+- **DNS Observer 1.0.0-r3.** Legacy four-column DNS maps load correctly; unchanged maps are no longer rewritten, and a missing map is recreated. LuCI's record count excludes the header and expired entries. Application classification rules are unchanged.
+- **Telegram and settings.** Concurrent notifications reserve hourly limit slots under a lock, future-dated records after a clock correction are ignored, and multiline errors return valid JSON. Decimal settings and quotas with leading zeroes are normalized.
+- **LuCI and backups.** Fixed sign-in backgrounds and logos, settings synchronization, stale weather replies, outdated Overview readings, newly online CPU cores and Wake-on-LAN result handling. Backup rotation targets only completed generated archives from the current router, protects archives belonging to another router with a similar hostname, and retains the newly created archive.
+- **Live Telegram status.** If Telegram rejects the widget with `INPUT_MEDIA_WIDGET_NOT_ALLOWED`, the bot displays one textual status card and updates it every 15 seconds for 2 minutes; `/live` starts this mode directly. It works for the owner in a private chat with live widgets enabled and has a Stop button. Turning widgets off stops delivering fresh readings to earlier widgets; previously displayed readings remain. Actual HTML widgets depend on Telegram feature availability. [#354](https://github.com/Nikolai752/nightfall-openwrt/pull/354)
+- **Verification.** Regression tests cover diagnostics, history restoration, DNS, Telegram, quotas and the theme. Documentation is updated in three languages. Tests use synthetic data and isolated environments; the changes have not yet been tested on a physical router.
+
+### 中文
+
+## v1.33.1 · 提升统计、诊断和 Telegram 的可靠性
+
+- **Wi-Fi 与诊断。** 每个无线接口独立报告扫描状态。驱动错误、超时或扫描结果不完整时，不再误判为空闲信道，并保留其他无线模块的结果。并发扫描不再共用临时结果文件。测速读取已保存的来源和计划，等待设置保存后再启动，失败时不再显示上一次成功结果。浏览器中损坏的诊断历史不会阻止打开监控页面，长结果可在卡片内换行，异常 df 输出不再破坏汇总 JSON。 [#352](https://github.com/Nikolai752/nightfall-openwrt/pull/352)
+- **流量统计与 USB 历史。** WAN 每日总量直接使用精确的字节计数增量，不受速率取整影响。跨日和正常停止时保存累计数据；写入失败时，增量按日期暂存在 RAM 中，直到重试成功。WAN 单独写入失败不会阻止将其他历史文件保存到可用 USB 设备。恢复历史时保留两个额外的 Steer 计数器；文件替换期间正常停止不会重复计入待写增量。 [#353](https://github.com/Nikolai752/nightfall-openwrt/pull/353)
+- **DNS Observer 1.0.0-r3。** 修复旧四列 DNS 映射的读取；未变化的映射不再重复写入，文件缺失时会重新创建。LuCI 记录数不再包含表头和已过期记录。应用分类规则未变更。
+- **Telegram 与设置。** 并发通知通过加锁预留每小时限额，时钟校正后忽略未来时间记录，多行错误返回有效 JSON。修复带前导零的十进制设置及限额处理。
+- **LuCI 与备份。** 修复登录背景与标志、设置同步、延迟返回的天气结果、概览中的过期网络读数、新上线的 CPU 核心以及网络唤醒结果判断。备份轮换仅删除当前路由器生成且已完成的旧归档，保护名称相似的其他路由器归档，并保留刚创建的备份。
+- **Telegram 实时状态。** 若 Telegram 返回 `INPUT_MEDIA_WIDGET_NOT_ALLOWED`，机器人会显示一张文本状态卡片，每 15 秒更新一次，持续 2 分钟；`/live` 可直接启动此模式。该功能仅限启用实时组件的配置所有者私聊，可按停止按钮结束。关闭组件后，已发送的组件不再取得新读数，但已显示的数据仍会保留。真正的 HTML 组件取决于 Telegram 的功能可用性。 [#354](https://github.com/Nikolai752/nightfall-openwrt/pull/354)
+- **验证。** 新增诊断、历史恢复、DNS、Telegram、限额及主题回归测试，并同步三种语言的文档。采用模拟数据与隔离环境进行测试，尚未在实际路由器上验证这些变更。
+
+## v1.33.0 · Winter Blue v10 и раскладка «Обзора»
+
+- Скорость прогулок теперь почти одинакова при 20, 30 и 60 кадрах в секунду. При длительной нагрузке деревушка снижает детализацию. Добавлены следы на снегу, сход снега с карточек, плавная смена погоды и приближение к домику при нажатии на дверь.
+- Выберите фон «Снег» в «Персонализации». Откройте «Интерактивный снег» → «Настроить». На экране входа при активной зиме настройки открывает шестерёнка в правом нижнем углу.
+- Введите часть названия в поиск разделов. Enter откроет первый результат, Esc очистит запрос. Если снег не движется, проверьте плотность выше нуля, анимацию Nightfall и сокращение движения в системе. Откройте «Диагностику» для проверки частоты кадров. После обновления перезагрузите страницу без кэша.
+- «Статус → Обзор» распознаёт заголовки LuCI 24.10 и 25.12. Карточки занимают естественную высоту до измерения. При изменении высоты таблицы сетка пересчитывается. [#344](https://github.com/Nikolai752/nightfall-openwrt/issues/344)
+
+### English
+
+## v1.33.0 · Winter Blue v10 and Overview layout
+
+- Walking speed stays consistent across the 20, 30 and 60 fps profiles. The village reduces detail under sustained load. Snow slides off cards, walkers leave tracks and weather changes gradually. Tap a door to zoom into the house.
+- Choose Snow in Personalization and open Winter Blue settings. On the sign-in screen the bottom-right gear appears when winter is active.
+- The village panel currently uses Russian labels. Search by part of a section name. Enter opens the first result and Esc clears the query. If snow stops, check density, Nightfall animation and system reduced motion. Open Диагностика to check frame rate. Hard refresh after an upgrade.
+- Status → Overview recognizes LuCI 24.10 and 25.12 headings. Cards use their natural height until measured. The grid updates as tables grow. [#344](https://github.com/Nikolai752/nightfall-openwrt/issues/344)
+
+### 中文
+
+## v1.33.0 · Winter Blue v10 与概览布局
+
+- 在每秒 20、30 和 60 帧的模式下，居民的步速保持一致。持续高负载时会自动降低村庄细节。积雪会从卡片边缘滑落，居民会留下足迹，天气会逐渐变化。点击房门即可拉近画面并进入室内。
+- 在个性化设置中选择雪景并打开 Winter Blue 设置。登录页启用冬季背景后，右下角会显示齿轮按钮。
+- 村庄面板目前使用俄语。输入部分栏目名称，按 Enter 打开第一项，按 Esc 清空搜索。如果雪花静止，请检查雪花密度、主题动画和系统减少动态效果设置。打开 Диагностика 查看帧率。升级后请强制刷新页面。
+- 状态 → 概览支持 LuCI 24.10 和 25.12 的标题结构。测量前卡片使用自然高度，表格高度变化时自动调整网格。 [#344](https://github.com/Nikolai752/nightfall-openwrt/issues/344)
+
 ## v1.32.2 · Исправления китайского интерфейса LuCI
 
 - **Обзор и монитор ресурсов.** Исправлены подписи, которые оставались на русском при выборе упрощённого китайского. Теперь переводятся «Активные компоненты», единицы измерения и сообщения диагностики. В обозначениях времени «мин» отображается как «分钟».

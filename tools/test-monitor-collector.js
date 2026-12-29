@@ -13,8 +13,18 @@ function testSelfBackend() {
   const { spawnSync } = require('node:child_process');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nightfall-self-'));
   try {
-    const proc = path.join(tmp, 'proc'), data = path.join(tmp, 'data'), conf = path.join(tmp, 'conf');
+    const proc = path.join(tmp, 'proc'), data = path.join(tmp, 'data').split(path.sep).join('/'), conf = path.join(tmp, 'conf');
     fs.mkdirSync(proc); fs.mkdirSync(data);
+    // Both source and mount path can contain spaces. A malformed row only
+    // invalidates its own metric, not the entire stats response.
+    fs.writeFileSync(path.join(tmp, 'df'), [
+      '#!/bin/sh',
+      'echo "Filesystem 1024-blocks Used Available Capacity Mounted on"',
+      'case "$2" in',
+      '  /tmp) echo "tmpfs unknown 3 4 42% /tmp" ;;',
+      '  *) echo "Test drive 5000000000 3000000000 2000000000 60% /mnt/Test drive" ;;',
+      'esac', ''
+    ].join('\n'), { mode: 0o755 });
     function fixture(pid, ppid, name, argv, rss, ticks, start, state = 'S') {
       const dir = path.join(proc, String(pid)); fs.mkdirSync(dir);
       const fields = Array(30).fill(0);
@@ -33,16 +43,27 @@ function testSelfBackend() {
     fixture(107, 1, 'busybox', ['/bin/busybox', 'sh', '/usr/libexec/nightfall-bot'], 600, 4, 8);
     fixture(108, 104, 'sleep', ['sleep'], 200, 2, 1); // reused parent: child is older than parent
     fs.writeFileSync(conf, 'LITE=0\nAPPS=0\nTG=0\nPERSIST_DIR=' + data + '\n');
-    fs.writeFileSync(path.join(data, 'dns-observer.map'), 'one\ntwo\n');
+    const expires = Math.floor(Date.now()/1000) + 3600;
+    fs.writeFileSync(path.join(data, 'dns-observer.map'), [
+      '# Nightfall DNS Observer map v2: IP|hostname|expires_epoch|client_ip|client_mac',
+      '192.0.2.1|one.example|' + expires + '|192.0.2.8|-',
+      '192.0.2.2|two.example|' + expires + '|192.0.2.9',
+      '192.0.2.3|expired.example|100|192.0.2.9|-', '', 'incomplete', ''
+    ].join('\n'));
     fs.writeFileSync(path.join(data, 'collector.timing'), 'start=100 dns_start=103 dev_done=109 rc=0\n');
     fs.writeFileSync(path.join(data, 'info'), 'step=15\npersist=1\npersist_dir=' + data + '\npersist_kb=123\npersist_last=100\n');
     const script = path.join(__dirname, '../luci-app-nightfall-monitor/root/usr/libexec/nightfall-stats');
     const exec = args => {
-      const r = spawnSync('sh', [script, ...args], { encoding: 'utf8', env: { ...process.env, NF_SELF_PROC: proc, NF_SELF_DIR: data, NF_CONF: conf, NIGHTFALL_CT: path.join(tmp, 'missing') } });
+      const r = spawnSync('sh', [script, ...args], { encoding: 'utf8', env: {
+        ...process.env, PATH: tmp + path.delimiter + process.env.PATH,
+        NF_SELF_PROC: proc, NF_SELF_DIR: data, NF_CONF: conf, NIGHTFALL_CT: path.join(tmp, 'missing')
+      } });
       assert.equal(r.status, 0, r.stderr);
       return JSON.parse(r.stdout);
     };
     const d = exec(['full']);
+    assert.deepEqual(d.flash, [5000000000, 3000000000]);
+    assert.equal(d.tmp, null);
     assert.deepEqual(d.self.sort((a,b) => a[0]-b[0]), [
       [100,'collector',1000,20,1], [101,'collector',200,1,2], [102,'notify',300,10,3],
       [103,'notify',400,5,4], [104,'observer',500,33,5], [107,'bot',600,4,8]
@@ -92,8 +113,10 @@ async function test() {
       samples.push(args[0] || 'brief');
       if (broken) return { stdout: '{', stderr: 'bad sample' };
       const up = now / 1000;
+      const cpu = [[up, 0, 0, up, 0, 0, 0, 0]];
+      if (samples.length > 1) cpu.push([up, 0, 0, up * 3, 0, 0, 0, 0]);
       return { stdout: JSON.stringify({
-        up, cpu: [[up, 0, 0, up, 0, 0, 0, 0]], mem: { total: 400, avail: 100 },
+        up, cpu, mem: { total: 400, avail: 100 },
         temps: [['cpu', 52000]], net: [[iface, up * 100, 0, 0, 0, up * 20]],
         self: args[0] === 'full' ? selfRows : undefined,
         procs: args[0] === 'full' ? [] : undefined
@@ -129,6 +152,8 @@ async function test() {
     if (i === 4) S.tab = 'apps';
     if (i === 5) selfRows = [[42, 'collector', 1200, 102, 20], [43, 'notify', 600, 900, 99]];
     await tick();
+    if (i === 1) assert.equal(S.cores[0], null);
+    if (i === 2) assert.equal(S.cores[0].pct, 25);
   }
   assert.deepEqual(samples, ['full', 'brief', 'brief', 'brief', 'brief', 'full']);
   assert.equal(history.filter(k => k === 'devices').length, 2);

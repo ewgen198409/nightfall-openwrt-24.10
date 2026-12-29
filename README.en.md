@@ -29,6 +29,8 @@ A LuCI theme in the style of Windows 11 and Liquid Glass, plus a **Resource Moni
 
 > **Language note.** The theme and Resource Monitor currently include Russian and Simplified Chinese (`zh_Hans`) translations, but the Overview dashboard and Resource Monitor interface are not yet translated into English. We are looking for volunteers to help with the English UI translation; contributions are welcome via [Issues](https://github.com/Nikolai752/nightfall-openwrt/issues). Standard LuCI pages (Network, Firewall, etc.) continue to use the translations supplied by LuCI. To switch to Simplified Chinese, use System → System → Language and Style after installation; installation registers `zh_cn` but does not change the selected language automatically.
 
+**[Winter Blue v10](docs/WINTER-BLUE.en.md)** · Choose Snow in Personalization and open Winter Blue settings. On the sign-in screen the bottom-right gear appears when winter is active.
+
 **Simplified Chinese in LuCI.** [Version 1.32.2](CHANGELOG.md) fixes Russian labels in the self-monitoring widget, measurement units and diagnostics. After updating, sign in to LuCI again and press `Ctrl+F5`.
 
 [Monitoring and access changes in v1.31.0](docs/audit-v1.31.0.md#english)
@@ -92,6 +94,7 @@ Target platforms: OpenWrt 24.10 and 25.12 with LuCI, delivered as IPK/APK packag
 - The Personalisation menu is split into tabs: Theme, Look, Login, Overview, More. Settings are stored on the router and follow you across browsers.
 - Collapsible menu, page search (`Ctrl+K` or `/`), quick theme toggle button.
 - Mobile layout: bottom section bar, settings shown as cards, a compact one-row "Apply / Save / Reset" bar that adapts to the phone screen. Dropdowns fit the available space and empty tables are centered.
+- **Liquid Glass forms (v1.33.2):** an open dropdown in a standard LuCI form stays above the save bar, including DNS settings. The normal stacking order returns on close. [Troubleshooting](FAQ.en.md).
 - Lock-screen style login page with a router summary (shown to local-network clients only).
 - Can be added to a phone home screen as an app. Appearance settings are stored on the router and survive switching browsers.
 - A "System → Nightfall: all elements" page with every button, form, table and notification, to check the look quickly on phone and desktop.
@@ -106,7 +109,7 @@ Target platforms: OpenWrt 24.10 and 25.12 with LuCI, delivered as IPK/APK packag
 
 **Resource Monitor** (Status → Resource Monitor)
 - Tabs: Overview, Network, Wi‑Fi, Devices, Programs, Services, Diagnostics, Security, Log, History.
-- **Wi‑Fi:** clients, link quality, channel congestion and a channel recommendation. On phones, select a compact client row to see its signal chart in dBm. Select a point to read the time; gaps mean no data and points older than one hour are five-minute averages. Restart Wi-Fi is still in Actions and requires confirmation.
+- **Wi‑Fi:** clients, link quality, channel congestion and a channel recommendation. On phones, select a compact client row to see its signal chart in dBm. Select a point to read the time; gaps mean no data and points older than one hour are five-minute averages. Restart Wi-Fi is still in Actions and requires confirmation. Channel recommendations are withheld for an interface when scanning fails or returns incomplete data.
 - **Devices:** "Internet access" (block, limits, per-day schedule, groups) and per-device traffic.
 - **Calmer Overview**: a verdict line on top, details on demand, card dragging only in "View → Edit layout".
 - **Memory by program over time** with possible-leak flags (Programs tab) and pinned entries in the Log.
@@ -123,7 +126,7 @@ Target platforms: OpenWrt 24.10 and 25.12 with LuCI, delivered as IPK/APK packag
 - The History tab shows charts for 1 hour, 24 hours, 7, 30 and 90 days, connection quality and a log of outages and reboots.
 - In Settings, choose the monitoring mode, set alert thresholds and create a backup under History storage and backups. Router reboot is available in the Actions menu.
 - "Services" tab: router service status with start, stop and restart. Services enabled at boot but not running are marked red. Key services (network, web server, SSH, firewall) cannot be stopped from here, so you do not lose access.
-- Internet speed test run by the router itself with several streams (enough for fast links): Cloudflare, Yandex Mirror, Hetzner, OVH or a custom URL, manual and scheduled.
+- Internet speed test run by the router itself with several streams (enough for fast links): Cloudflare, Yandex Mirror, Hetzner, OVH or a custom URL, manual and scheduled. The saved source and schedule are used, and a failed run does not display the previous successful reading.
 - Alerts even when the page is closed: overheating, low memory, full flash, sustained high load, lost internet, new devices on the network.
 
 **Traffic by application**
@@ -204,7 +207,9 @@ The monitor can message you in Telegram when the internet goes down or comes bac
 3. Press "Detect chat id", then "Send test".
 4. Turn on "Send notifications" and save.
 
-**Button bot** (in a private chat it responds to the configured owner, `TG_CHAT`; management actions are admin-only). Send `/menu` to show the main menu: **Status**, **Clients**, **Traffic**, **Apps**, **Speed**, **Block**, **Guest Wi-Fi**, **Wake device** (Wake-on-LAN), **Backup**, **Services**, **Reboot**, **Clear chat**, and **Updates**. The Block section also provides device groups and the block log. Service restarts and router reboot require a separate confirmation. Commands include `/menu`, `/help`, `/status`, `/clients`, `/traffic`, `/apps`, `/speed`, `/block`, `/bl` (block log), `/wake`, `/guest`, `/svc`, `/restart`, `/report`, `/update`, and `/widget`. Disable the bot with `TG_BOT=0`.
+**Button bot** (in a private chat it responds to the configured owner, `TG_CHAT`; management actions are admin-only). Send `/menu` to show the main menu: **Status**, **Clients**, **Traffic**, **Apps**, **Speed**, **Block**, **Guest Wi-Fi**, **Wake device** (Wake-on-LAN), **Backup**, **Services**, **Reboot**, **Clear chat**, and **Updates**. The Block section also provides device groups and the block log. Service restarts and router reboot require a separate confirmation. Commands include `/menu`, `/help`, `/status`, `/clients`, `/traffic`, `/apps`, `/speed`, `/block`, `/bl` (block log), `/wake`, `/guest`, `/svc`, `/restart`, `/report`, `/update`, and `/widget`, `/live`. Disable the bot with `TG_BOT=0`.
+
+**Live status.** Enable live widgets in Monitor → TG Bot and send `/status` privately. If Telegram rejects the HTML widget with `INPUT_MEDIA_WIDGET_NOT_ALLOWED`, the bot refreshes one text message every 15 seconds for 2 minutes. Use `/live` to start text mode directly, or `/widget` to check the last widget delivery. Press Stop or open the menu to end updates.
 
 **Device blocking.** The "Block" button lists devices (🟢 online, 🔴 rule applied, ⚠️ unconfirmed, ⏰ has a schedule); tapping one cuts it off the internet or restores it. The "Internet access" card on the Overview page does the same and also sets a daily "from … to …" schedule (may cross midnight). Direct clients are blocked by MAC address (a separate nft table `inet nightfall`); access to the router itself is preserved. For a MAC-translating Wi-Fi repeater, IPv4 forwarding is matched against the LAN interface, the repeater MAC and an unambiguous active DHCPv4 lease with a finite expiry; the repeater MAC is never blocked by itself when identified as shared. IPv6 behind such a repeater is not covered. Phones with a random Wi-Fi address are better blocked in the phone's own settings. The list lives in `/etc/nightfall-block.list`.
 
