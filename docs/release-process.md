@@ -45,6 +45,7 @@ cat dist/packages/manifest.json
 | `version` | необязательная метка версии для `manifest.json` (по умолчанию из `version.json`) |
 | `jobs` | число параллельных задач `make` (`2` или `4`) |
 | `publish` | опубликовать GitHub Release (по умолчанию `true`) |
+| `notes` | короткое описание исправлений для текста релиза (необязательно) |
 
 Воркфлоу запускается **только вручную** (`workflow_dispatch`), не требует секретов и не пушит в репозиторий. Готовый каталог `dist/packages` загружается как артефакт Actions на 14 дней, а при `publish: true` создаётся тег `v<version>-<target>-b<run>` и GitHub Release с пакетами, `SHA256SUMS`, `manifest.json` и скриптами `install.sh`, `install-update.sh`, `uninstall.sh`.
 

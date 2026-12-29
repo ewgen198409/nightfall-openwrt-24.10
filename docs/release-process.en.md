@@ -45,6 +45,7 @@ cat dist/packages/manifest.json
 | `version` | optional version label for `manifest.json` (defaults to `version.json`) |
 | `jobs` | parallel `make` jobs (`2` or `4`) |
 | `publish` | publish a GitHub Release (default `true`) |
+| `notes` | short release notes appended to the description (optional) |
 
 The workflow runs **only on manual dispatch** (`workflow_dispatch`), needs no secrets and pushes nothing. `dist/packages` is uploaded as an Actions artifact retained for 14 days, and with `publish: true` it creates tag `v<version>-<target>-b<run>` and a GitHub Release with packages, `SHA256SUMS`, `manifest.json` and `install.sh`, `install-update.sh`, `uninstall.sh`.
 
