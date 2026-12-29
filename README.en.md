@@ -280,7 +280,7 @@ wget -qO- https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/
 
 The script finds the **latest GitHub Release containing packages for your router's format** (`.ipk` for 24.10, `.apk` for 25.12), downloads `SHA256SUMS` and packages, verifies checksums, shows the `opkg`/`apk` plan and installs them. It saves `release:<tag>` to `/etc/nightfall-packages` for later updates from LuCI and the bot. The script itself is unsigned: run it only from a repository you trust; package integrity is checked with `SHA256SUMS` over HTTPS.
 
-Arguments go after `sh -s --`. Without `--yes` the script prints the plan and asks for confirmation. Use `--release v1.32.2-24.10-x86_64-b1` to install a specific release.
+Arguments go after `sh -s --`. Without `--yes` the script prints the plan and asks for confirmation. Use `--release v1.33.2-24.10-x86_64-b8` to install a specific release.
 
 ### Install from a local directory or HTTP
 
