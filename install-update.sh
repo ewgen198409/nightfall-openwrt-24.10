@@ -24,7 +24,7 @@ APPS_BIN=${NF_APPS_BIN:-/usr/libexec/nightfall-apps}
 SOURCE_FILE=${NF_SOURCE_FILE:-/etc/nightfall-packages}
 ST="$TMP/nightfall-update.status"
 LOCK="$TMP/nightfall-update.lock"
-UI=0; RPC=0
+UI=0; RPC=0; NOSTATE=0
 
 LANGUAGE=en
 case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
@@ -42,7 +42,7 @@ die() {
 }
 say() { [ "$UI" = 1 ] || printf '%s\n' "$*"; }
 state() { # state pct msg
-	[ "$UI" = 1 ] || return 0
+	[ "$UI" = 1 ] && [ "$NOSTATE" = 0 ] || return 0
 	m=$(printf '%s' "$3" | sed 's/["\\]/ /g' | tr -d '\000-\037\177')
 	f=$(mktemp "$ST.XXXXXX") || return 0
 	printf '{"state":"%s","pct":%s,"msg":"%s"}\n' "$1" "$2" "$m" > "$f" && mv "$f" "$ST"
@@ -114,6 +114,7 @@ nightfall-update)
 			set -- ;;
 		check)
 			UI=1
+			NOSTATE=1   # проверка не должна перезаписывать статус обновления
 			set -- --check ;;
 		*)
 			printf '%s\n' "$(tr_ rpcd_usage 'Usage: nightfall-update status|start|run|check' 'Использование: nightfall-update status|start|run|check')" >&2

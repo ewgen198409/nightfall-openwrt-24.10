@@ -194,8 +194,10 @@ env $ENV NF_PM=opkg sh "$SRC/uninstall.sh" --wipe --yes > "$WORK/out9"
 : > "$CALLS"
 env $ENV NF_PM=opkg sh "$SRC/install.sh" --yes > /dev/null
 grep -Fxq "$WORK/pkgs" "$WORK/root/etc/nightfall-packages" || fail 'update source not saved'
+printf '{"state":"done","pct":100,"msg":"ok"}\n' > "$WORK/tmp/nightfall-update.status"
 env $ENV NF_PM=opkg NF_UCI=false "$WORK/bin/nightfall-update" check > "$WORK/ui.json"
 grep -q '"latest":"' "$WORK/ui.json" || fail 'UI check did not return valid JSON'
+grep -q '"state":"done","pct":100' "$WORK/tmp/nightfall-update.status" || fail 'UI check overwrote update status'
 
 # 11. GitHub release mode via fake wget. BusyBox sh prefers its built-in wget
 # applet over PATH, so this block runs only under a non-BusyBox shell.
