@@ -130,6 +130,7 @@ if command -v node >/dev/null; then node tools/test-app-traffic-json.js || err "
 if command -v node >/dev/null; then node tools/test-monitor-device-identity.js || err "проверка идентификации устройств и ретрансляторов"; fi
 if command -v node >/dev/null; then node tools/sync-shared-ui.js || err "shared UI functions"; fi
 if command -v node >/dev/null; then node tools/test-overview-polling.js || err 'overview polling'; fi
+if command -v node >/dev/null; then node tools/test-theme-update-source.js || err 'источник обновлений темы'; fi
 if command -v node >/dev/null; then node tools/test-monitor-collector.js || err "проверка опроса и обновления монитора"; fi
 
 echo "== Сезонные фоны =="
