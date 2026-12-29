@@ -51,6 +51,30 @@
 
 **Быстрая навигация:** [Возможности](#возможности) · [Установка](#установка) · [Обновление](#обновление) · [Настройка](#настройка) · [Совместимость](#требования-и-совместимость) · [FAQ](FAQ.md)
 
+### Установка одной командой (релиз GitHub)
+
+**`curl`:**
+```sh
+curl -fsSL https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install.sh | sh -s -- --yes --activate --apps
+```
+**`wget`:**
+```sh
+wget -qO- https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install.sh | sh -s -- --yes --activate --apps
+```
+
+## Обновление
+
+Обновление — та же пакетная доставка; настройки в `/etc/nightfall-*` сохраняются. Одной командой из последнего совместимого релиза:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install-update.sh | sh -s -- --yes
+```
+```sh
+wget -qO- https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install-update.sh | sh -s -- --yes
+```
+
+`--check` показывает план и версии без изменений, `--release TAG` выбирает конкретный релиз, `--dir` / `--url` — локальный или HTTP-каталог. Скрипт сверяет `SHA256SUMS` и использует `opkg` (24.10) или `apk` (25.12). Историю изменений смотрите в [CHANGELOG.md](CHANGELOG.md).
+
 ## Скриншоты
 
 > **Тестовые снимки.** Три больших снимка вверху и телефон слева в нижнем ряду собраны на демонстрационной странице с выдуманными данными (устройства, трафик и цифры не настоящие), чтобы показать вид темы. Снимки «Монитор ресурсов», «Обзор» и два телефона справа сделаны на реальном роутере.
@@ -285,16 +309,7 @@ SDK=/path/to/openwrt-sdk sh build-packages.sh
 sha256sum -c SHA256SUMS
 ```
 
-### Установка одной командой (релиз GitHub)
 
-**`curl`:**
-```sh
-curl -fsSL https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install.sh | sh -s -- --yes --activate --apps
-```
-**`wget`:**
-```sh
-wget -qO- https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install.sh | sh -s -- --yes --activate --apps
-```
 
 Скрипт сам находит **последний релиз GitHub с пакетами под формат роутера** (`.ipk` для 24.10, `.apk` для 25.12), скачивает `SHA256SUMS` и пакеты, сверяет контрольные суммы, показывает план `opkg`/`apk` и устанавливает их. Источник `release:<tag>` сохраняется в `/etc/nightfall-packages` для последующих обновлений из LuCI и бота. Сам скрипт не подписан: запускайте его только из доверенного репозитория; целостность пакетов проверяется по `SHA256SUMS` через HTTPS.
 
@@ -342,18 +357,7 @@ apk add --allow-untrusted ./luci-theme-nightfall*.apk ./luci-app-nightfall-monit
 
 См. также [пути установки для сборщиков прошивок](docs/PACKAGED-INSTALLS.md) и [процесс сборки пакетов](docs/release-process.md).
 
-## Обновление
 
-Обновление — та же пакетная доставка; настройки в `/etc/nightfall-*` сохраняются. Одной командой из последнего совместимого релиза:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install-update.sh | sh -s -- --yes
-```
-```sh
-wget -qO- https://raw.githubusercontent.com/ewgen198409/nightfall-openwrt-24.10/main/install-update.sh | sh -s -- --yes
-```
-
-`--check` показывает план и версии без изменений, `--release TAG` выбирает конкретный релиз, `--dir` / `--url` — локальный или HTTP-каталог. Скрипт сверяет `SHA256SUMS` и использует `opkg` (24.10) или `apk` (25.12). Историю изменений смотрите в [CHANGELOG.md](CHANGELOG.md).
 
 ### Обновление внутри пакета (из LuCI и Telegram-бота)
 
