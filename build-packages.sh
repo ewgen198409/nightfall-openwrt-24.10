@@ -125,7 +125,7 @@ extract_sdk() {
 	fi
 }
 update_feeds() {
-	( cd "$1" && ./scripts/feeds update -a && ./scripts/feeds install -a )
+	( cd "$1" && timeout 900 sh -c './scripts/feeds update -a && ./scripts/feeds install -a' )
 }
 
 if [ -n "$SDK" ]; then
@@ -146,7 +146,8 @@ else
 	fi
 	if [ ! -f "$sdk_file" ]; then
 		if [ -z "$SDK_SHA" ]; then
-			curl -fsSL --retry 5 --retry-delay 5 --connect-timeout 30 \
+			curl -fsSL --retry 2 --retry-delay 3 --connect-timeout 20 --max-time 60 \
+				--speed-limit 50000 --speed-time 30 \
 				"$SDK_BASE/sha256sums" -o "$WORK/sha256sums" ||
 				die 'Не удалось загрузить sha256sums SDK'
 			SDK_SHA=$(awk -v n="$SDK_NAME" '$2 == n || $2 == "*"n { print $1; exit }' "$WORK/sha256sums")
@@ -155,8 +156,9 @@ else
 		ok=0
 		for base in "$SDK_BASE" "$SDK_MIRROR"; do
 			printf 'Загружаю SDK: %s/%s\n' "$base" "$SDK_NAME"
-			if curl -fL --progress-bar --connect-timeout 30 --max-time 900 \
-				--retry 5 --retry-delay 5 --retry-all-errors \
+			if curl -fL --progress-bar --connect-timeout 20 --max-time 300 \
+				--speed-limit 50000 --speed-time 30 \
+				--retry 2 --retry-delay 3 --retry-all-errors \
 				"$base/$SDK_NAME" -o "$sdk_file"; then
 				ok=1
 				break
