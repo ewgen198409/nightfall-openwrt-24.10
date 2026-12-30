@@ -38,7 +38,7 @@
 	function loadVer() {
 		if (!window.fetch) return;
 		window.fetch(BASE + 'version.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-			verInfo = d && typeof d.version === 'string' ? d : null; paintVer(); checkWhatsNew(); loginCheck();
+			verInfo = d && typeof d.version === 'string' ? d : null; paintVer(); if (sid()) checkUpdate(false, false); checkWhatsNew(); loginCheck();
 		}).catch(function () { /* без версии просто не показываем */ });
 	}
 	/* Источник обновлений — настроенный релиз в /usr/libexec/nightfall-update. */
@@ -59,8 +59,13 @@
 				});
 		});
 	}
+	var lastCheck = 0;
 	function checkUpdate(manual, announce) {
 		if (!window.fetch) return;
+		/* После обновления сессия может остаться той же: не показывать старый флаг
+		   из localStorage, а сверить версию с /usr/libexec/nightfall-update check. */
+		if (!manual && Date.now() - lastCheck < 5000) return;
+		lastCheck = Date.now();
 		if (manual && refs.updNote) { refs.updNote.textContent = tr('Проверяю…'); refs.updNote.classList.remove('bad'); }
 		getLatestTag().then(function (res) {
 			try { window.localStorage.setItem(UKEY, JSON.stringify({ tag: res.tag, new: res.fresh ? 1 : 0, t: Date.now() })); } catch (e) { /* ignore */ }
