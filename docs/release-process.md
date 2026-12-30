@@ -6,7 +6,7 @@ Nightfall поставляется **только пакетами OpenWrt**: `.
 
 - Версия в `luci-theme-nightfall/htdocs/luci-static/nightfall/version.json` должна совпадать с верхним разделом `CHANGELOG.md`. При изменении CSS или JS обновите единый параметр кеша `?v=…` в `luci-theme-nightfall/ucode/template/themes/nightfall/header.ut`.
 - Перед сборкой запустите проверки: `sh tools/check.sh` и `sh tools/test-package-scripts.sh`.
-- Для локальной сборки нужен OpenWrt SDK, соответствующий версии и целевой платформе роутера, и хост-инструменты (`make`, `tar`, `sha256sum`, `node`, `curl`, `zstd/unzstd`).
+- Для локальной сборки нужен OpenWrt SDK, соответствующий версии и целевой платформе роутера, и хост-инструменты (`make`, `tar`, `sha256sum`, `node`, `curl`, `zstd/unzstd`). Загрузка SDK проверяется по закреплённому SHA256, при недоступности основного сайта пробуется зеркало; каталог с уже загруженным архивом можно передать через `SDK_CACHE`.
 
 ## 2. Локальная сборка
 
@@ -47,7 +47,7 @@ cat dist/packages/manifest.json
 | `publish` | опубликовать GitHub Release (по умолчанию `true`) |
 | `notes` | короткое описание исправлений для текста релиза (необязательно) |
 
-Воркфлоу запускается **только вручную** (`workflow_dispatch`), не требует секретов и не пушит в репозиторий. Готовый каталог `dist/packages` загружается как артефакт Actions на 14 дней, а при `publish: true` создаётся тег `v<version>-<target>-b<run>` и GitHub Release с пакетами, `SHA256SUMS`, `manifest.json` и скриптами `install.sh`, `install-update.sh`, `uninstall.sh`.
+Воркфлоу запускается **только вручную** (`workflow_dispatch`), не требует секретов и не пушит в репозиторий. Архив OpenWrt SDK кэшируется между запусками (`actions/cache`), поэтому повторная сборка не скачивает ~250 МБ заново; ход загрузки, распаковки, обновления фидов и сборки показывается прогресс-барами. Готовый каталог `dist/packages` загружается как артефакт Actions на 14 дней, а при `publish: true` создаётся тег `v<version>-<target>-b<run>` и GitHub Release с пакетами, `SHA256SUMS`, `manifest.json` и скриптами `install.sh`, `install-update.sh`, `uninstall.sh`.
 
 ## 4. Установка и обновление из релиза
 

@@ -31,3 +31,10 @@ if find "$OUT" -maxdepth 1 -type f -name '*~*' | grep -q .; then
 	exit 1
 fi
 printf 'Пакетный набор проверен: %s обязательных пакетов, SHA256SUMS и manifest.json корректны.\n' "$count"
+
+# CI загружает SDK один раз в кэш Actions; сборка показывает ход работы.
+grep -Fq 'actions/cache@' "$SRC/.github/workflows/build.yml" || { echo "В build.yml нет кэша SDK" >&2; exit 1; }
+grep -Fq 'SDK_CACHE:' "$SRC/.github/workflows/build.yml" || { echo "В build.yml не передан SDK_CACHE" >&2; exit 1; }
+for token in 'SDK_CACHE' 'SDK_SHA=' 'SDK_MIRROR=' 'run_bar' '--progress-bar' 'sha256sum -c -'; do
+	grep -Fq -e "$token" "$SRC/build-packages.sh" || { echo "В build-packages.sh нет '$token'" >&2; exit 1; }
+done

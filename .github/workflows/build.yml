@@ -59,12 +59,19 @@ jobs:
             build-essential clang flex bison gawk gettext libncurses-dev \
             libssl-dev python3-setuptools rsync unzip zstd file
 
+      - name: Cache OpenWrt SDK
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .nightfall-sdk
+          key: nightfall-sdk-${{ inputs.target }}-${{ hashFiles('build-packages.sh') }}
+
       - name: Build IPK/APK packages
         env:
           TARGET: ${{ inputs.target }}
           VERSION: ${{ inputs.version }}
           JOBS: ${{ inputs.jobs }}
           OUT: ${{ github.workspace }}/dist/packages
+          SDK_CACHE: ${{ github.workspace }}/.nightfall-sdk
         run: sh build-packages.sh
 
       - name: Verify package layout

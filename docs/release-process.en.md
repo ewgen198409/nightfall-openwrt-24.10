@@ -6,7 +6,7 @@ Nightfall is delivered **only as OpenWrt packages**: `.ipk` for 24.10 (`opkg`) a
 
 - The version in `luci-theme-nightfall/htdocs/luci-static/nightfall/version.json` should match the top section of `CHANGELOG.md`. When CSS or JS changes, update the shared cache parameter `?v=…` in `luci-theme-nightfall/ucode/template/themes/nightfall/header.ut`.
 - Run checks before building: `sh tools/check.sh` and `sh tools/test-package-scripts.sh`.
-- A local build needs an OpenWrt SDK matching your router's version and target, plus host tools (`make`, `tar`, `sha256sum`, `node`, `curl`, `zstd/unzstd`).
+- A local build needs an OpenWrt SDK matching your router's version and target, plus host tools (`make`, `tar`, `sha256sum`, `node`, `curl`, `zstd/unzstd`). The SDK download is checked against a pinned SHA256 with a mirror fallback; an already downloaded tarball can be supplied via `SDK_CACHE`.
 
 ## 2. Local build
 
@@ -47,7 +47,7 @@ cat dist/packages/manifest.json
 | `publish` | publish a GitHub Release (default `true`) |
 | `notes` | short release notes appended to the description (optional) |
 
-The workflow runs **only on manual dispatch** (`workflow_dispatch`), needs no secrets and pushes nothing. `dist/packages` is uploaded as an Actions artifact retained for 14 days, and with `publish: true` it creates tag `v<version>-<target>-b<run>` and a GitHub Release with packages, `SHA256SUMS`, `manifest.json` and `install.sh`, `install-update.sh`, `uninstall.sh`.
+The workflow runs **only on manual dispatch** (`workflow_dispatch`), needs no secrets and pushes nothing. The OpenWrt SDK archive is cached between runs (`actions/cache`), so repeated builds do not re-download ~250 MB; progress bars show download, extraction, feeds and compilation. `dist/packages` is uploaded as an Actions artifact retained for 14 days, and with `publish: true` it creates tag `v<version>-<target>-b<run>` and a GitHub Release with packages, `SHA256SUMS`, `manifest.json` and `install.sh`, `install-update.sh`, `uninstall.sh`.
 
 ## 4. Install or update from a release
 

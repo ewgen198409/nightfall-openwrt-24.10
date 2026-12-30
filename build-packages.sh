@@ -8,8 +8,8 @@
 #   sh build-packages.sh --check-only
 #
 # Environment: SDK, TARGET (24.10-x86_64|25.12-mediatek-filogic), VERSION,
-# OUT (default dist/packages), JOBS, SDK_SHA (optional pinned SDK checksum),
-# TMPDIR, PO2LMO.
+# OUT (default dist/packages), JOBS, SDK_CACHE (directory with cached SDK
+# tarball), SDK_SHA (optional pinned SDK checksum), TMPDIR, PO2LMO.
 
 set -eu
 
@@ -20,10 +20,12 @@ VERSION=${VERSION:-}
 OUT=${OUT:-$SRC/dist/packages}
 JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)}
 SDK=${SDK:-}
+SDK_CACHE=${SDK_CACHE:-}
 SDK_SHA=${SDK_SHA:-}
 TMP=${TMPDIR:-/tmp}
 CHECK_ONLY=0
 KEEP_SDK=0
+BAR_WIDTH=28
 
 die() { printf 'ОШИБКА: %s\n' "$*" >&2; exit 1; }
 for a in "$@"; do
@@ -51,10 +53,14 @@ case "$TARGET" in
 	24.10-x86_64)
 		SDK_NAME=openwrt-sdk-24.10.6-x86-64_gcc-13.3.0_musl.Linux-x86_64.tar.zst
 		SDK_BASE=https://downloads.openwrt.org/releases/24.10.6/targets/x86/64
+		SDK_MIRROR=https://mirrors.tuna.tsinghua.edu.cn/openwrt/releases/24.10.6/targets/x86/64
+		# Official sha256sums entry for the pinned 24.10.6 SDK.
+		SDK_SHA=${SDK_SHA:-9e398ea7efc098e4a986f97efff595e32d08c615fe356bcb3d885d7ad3a39ac0}
 		EXT=.ipk ;;
 	25.12-mediatek-filogic)
 		SDK_NAME=openwrt-sdk-25.12.6-mediatek-filogic_gcc-14.3.0_musl.Linux-x86_64.tar.zst
 		SDK_BASE=https://downloads.openwrt.org/releases/25.12.6/targets/mediatek/filogic
+		SDK_MIRROR=https://mirrors.tuna.tsinghua.edu.cn/openwrt/releases/25.12.6/targets/mediatek/filogic
 		# Official sha256sums entry for the pinned 25.12.6 SDK.
 		SDK_SHA=${SDK_SHA:-1c04ac47bdfc361d6aab299eb520d570e368013dedcb8d29cf39dc7168ae642e}
 		EXT=.apk ;;
@@ -85,6 +91,43 @@ WORK=$(mktemp -d "$TMP/nightfall-build.XXXXXXXX") || exit 1
 DOWNLOADED=0
 trap 'if [ "$DOWNLOADED" = 1 ] && [ "$KEEP_SDK" = 1 ]; then echo "SDK сохранён в $WORK"; else rm -rf "$WORK"; fi' EXIT
 
+# Индикатор для длительных шагов с неизвестным объёмом работы (фиды, распаковка, make).
+bar_fill() {
+	awk -v n="$1" -v c="$2" 'BEGIN { for (i = 0; i < n; i++) printf "%s", c }'
+}
+run_bar() {
+	label=$1; log=$2; shift 2
+	start=$(date +%s)
+	done_marker="$log.done"
+	rm -f "$done_marker"
+	( "$@" > "$log" 2>&1; echo $? > "$done_marker" ) &
+	while [ ! -f "$done_marker" ]; do
+		el=$(( $(date +%s) - start ))
+		pos=$(( (el / 2) % (BAR_WIDTH - 1) ))
+		printf '\r\033[K  %-22s [%s>%s] %3ds ' "$label" \
+			"$(bar_fill "$pos" '=')" "$(bar_fill "$((BAR_WIDTH - pos - 1))" '.')" "$el"
+		sleep 2
+	done
+	rc=$(cat "$done_marker")
+	if [ "$rc" = 0 ]; then
+		printf '\r\033[K  %-22s [%s] %3ds\n' "$label" "$(bar_fill "$BAR_WIDTH" '=')" "$(( $(date +%s) - start ))"
+	else
+		printf '\r\033[K  %-22s [ОШИБКА] %3ds\n' "$label" "$(( $(date +%s) - start ))"
+		tail -n 40 "$log" >&2 || :
+	fi
+	return "$rc"
+}
+extract_sdk() {
+	if command -v unzstd >/dev/null 2>&1; then
+		tar --use-compress-program=unzstd -xf "$1" -C "$2"
+	else
+		tar --zstd -xf "$1" -C "$2"
+	fi
+}
+update_feeds() {
+	( cd "$1" && ./scripts/feeds update -a && ./scripts/feeds install -a )
+}
+
 if [ -n "$SDK" ]; then
 	[ -d "$SDK" ] && [ -f "$SDK/Makefile" ] || die "Некорректный SDK: $SDK"
 	SDK_DIR=$(CDPATH= cd -- "$SDK" && pwd)
@@ -92,27 +135,50 @@ else
 	command -v curl >/dev/null 2>&1 || die 'Для загрузки SDK требуется curl'
 	command -v unzstd >/dev/null 2>&1 || command -v zstd >/dev/null 2>&1 || die 'Для распаковки SDK требуется zstd/unzstd'
 	DOWNLOADED=1
-	printf 'Загружаю SDK: %s/%s\n' "$SDK_BASE" "$SDK_NAME"
-	curl -fsSL --retry 3 "$SDK_BASE/$SDK_NAME" -o "$WORK/$SDK_NAME" ||
-		die 'Не удалось загрузить SDK'
-	if [ -z "$SDK_SHA" ]; then
-		curl -fsSL --retry 3 "$SDK_BASE/sha256sums" -o "$WORK/sha256sums" ||
-			die 'Не удалось загрузить sha256sums SDK'
-		SDK_SHA=$(awk -v n="$SDK_NAME" '$2 == n || $2 == "*"n { print $1; exit }' "$WORK/sha256sums")
-		[ -n "$SDK_SHA" ] || die "В sha256sums нет контрольной суммы для $SDK_NAME"
+	sdk_file="$WORK/$SDK_NAME"
+	if [ -n "$SDK_CACHE" ] && [ -f "$SDK_CACHE/$SDK_NAME" ]; then
+		if printf '%s  %s\n' "$SDK_SHA" "$SDK_NAME" | (cd "$SDK_CACHE" && sha256sum -c -) >/dev/null 2>&1; then
+			printf 'SDK из кэша: %s (SHA256 совпал)\n' "$SDK_CACHE/$SDK_NAME"
+			sdk_file="$SDK_CACHE/$SDK_NAME"
+		else
+			printf 'Кэш SDK не прошёл проверку SHA256 — загружаю заново\n' >&2
+		fi
 	fi
-	printf '%s  %s\n' "$SDK_SHA" "$SDK_NAME" | (cd "$WORK" && sha256sum -c -) ||
+	if [ ! -f "$sdk_file" ]; then
+		if [ -z "$SDK_SHA" ]; then
+			curl -fsSL --retry 5 --retry-delay 5 --connect-timeout 30 \
+				"$SDK_BASE/sha256sums" -o "$WORK/sha256sums" ||
+				die 'Не удалось загрузить sha256sums SDK'
+			SDK_SHA=$(awk -v n="$SDK_NAME" '$2 == n || $2 == "*"n { print $1; exit }' "$WORK/sha256sums")
+			[ -n "$SDK_SHA" ] || die "В sha256sums нет контрольной суммы для $SDK_NAME"
+		fi
+		ok=0
+		for base in "$SDK_BASE" "$SDK_MIRROR"; do
+			printf 'Загружаю SDK: %s/%s\n' "$base" "$SDK_NAME"
+			if curl -fL --progress-bar --connect-timeout 30 --max-time 900 \
+				--retry 5 --retry-delay 5 --retry-all-errors \
+				"$base/$SDK_NAME" -o "$sdk_file"; then
+				ok=1
+				break
+			fi
+			printf 'Источник недоступен: %s\n' "$base" >&2
+			rm -f "$sdk_file"
+		done
+		[ "$ok" = 1 ] || die 'Не удалось загрузить SDK ни с одного источника'
+	fi
+	printf '%s  %s\n' "$SDK_SHA" "$SDK_NAME" | (cd "$(dirname "$sdk_file")" && sha256sum -c -) ||
 		die 'Контрольная сумма SDK не совпала'
-	if command -v unzstd >/dev/null 2>&1; then
-		tar --use-compress-program=unzstd -xf "$WORK/$SDK_NAME" -C "$WORK" || die 'Не удалось распаковать SDK'
-	else
-		tar --zstd -xf "$WORK/$SDK_NAME" -C "$WORK" || die 'Не удалось распаковать SDK'
+	if [ -n "$SDK_CACHE" ] && [ "$sdk_file" != "$SDK_CACHE/$SDK_NAME" ]; then
+		mkdir -p "$SDK_CACHE"
+		cp "$sdk_file" "$SDK_CACHE/$SDK_NAME"
 	fi
+	run_bar 'Распаковка SDK' "$WORK/extract.log" extract_sdk "$sdk_file" "$WORK" ||
+		die 'Не удалось распаковать SDK'
 	SDK_DIR=$(find "$WORK" -maxdepth 1 -mindepth 1 -type d -name 'openwrt-sdk-*' -print -quit)
 	[ -n "$SDK_DIR" ] && [ -x "$SDK_DIR/scripts/feeds" ] || die 'В распакованном SDK не найден scripts/feeds'
 	# The official SDK tarball ships feeds.conf.default but not the checked-out feeds.
-	( cd "$SDK_DIR" && ./scripts/feeds update -a && ./scripts/feeds install -a ) > "$WORK/feeds.log" 2>&1 ||
-		{ tail -n 40 "$WORK/feeds.log" >&2; die 'Не удалось обновить feeds SDK'; }
+	run_bar 'Обновление feeds' "$WORK/feeds.log" update_feeds "$SDK_DIR" ||
+		die 'Не удалось обновить feeds SDK'
 fi
 
 # 2. Link the three Nightfall packages into the SDK without overwriting foreign files.
@@ -143,17 +209,16 @@ for p in luci-theme-nightfall luci-app-nightfall-monitor nightfall-dns-observer 
 	fi
 done
 # A freshly downloaded SDK has no .config; defconfig completes it without menuconfig.
-make -C "$SDK_DIR" defconfig > "$WORK/defconfig.log" 2>&1 ||
-	{ tail -n 40 "$WORK/defconfig.log" >&2; die 'Не удалось подготовить .config SDK'; }
+run_bar 'Конфигурация SDK' "$WORK/defconfig.log" make -C "$SDK_DIR" defconfig ||
+	die 'Не удалось подготовить .config SDK'
 
-printf 'Сборка пакетов (%s, %s)…\n' "$TARGET" "$EXT"
+printf 'Сборка пакетов (%s, %s, -j%s)…\n' "$TARGET" "$EXT" "$JOBS"
 build_log="$WORK/sdk-build.log"
-if ! make -C "$SDK_DIR" -j"$JOBS" V=s \
+if ! run_bar 'Сборка пакетов' "$build_log" make -C "$SDK_DIR" -j"$JOBS" V=s \
 	package/nightfall/luci-theme-nightfall/compile \
 	package/nightfall/luci-app-nightfall-monitor/compile \
-	package/nightfall/nightfall-dns-observer/compile > "$build_log" 2>&1; then
+	package/nightfall/nightfall-dns-observer/compile; then
 	grep -iE 'error:|failed|no such file|missing or empty|not found|permission denied|no space left' "$build_log" | tail -n 40 >&2
-	tail -n 30 "$build_log" >&2
 	die 'Сборка пакетов в SDK завершилась ошибкой'
 fi
 grep -E '^Готово:|package/nightfall/' "$build_log" | tail -n 10 || :
