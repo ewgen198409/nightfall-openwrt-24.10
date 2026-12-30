@@ -17,6 +17,11 @@
   <a href="https://pay.cloudtips.ru/p/7e7fa6da"><img alt="Поддержать автора — CloudTips" src="https://img.shields.io/badge/%D0%9F%D0%BE%D0%B4%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D1%82%D1%8C%20%D0%B0%D0%B2%D1%82%D0%BE%D1%80%D0%B0-b45309?style=for-the-badge"></a>
 </p>
 
+<p align="center">
+  <a href="https://t.me/nightfall_openwrt"><img alt="Telegram · Новости" src="https://img.shields.io/badge/Telegram%20%C2%B7%20%D0%9D%D0%BE%D0%B2%D0%BE%D1%81%D1%82%D0%B8-229ED9?style=for-the-badge&logo=telegram&logoColor=white"></a>
+  <a href="https://t.me/nightfall_openwrt_community"><img alt="Community · Форум" src="https://img.shields.io/badge/Community%20%C2%B7%20%D0%A4%D0%BE%D1%80%D1%83%D0%BC-6366f1?style=for-the-badge&logo=telegram&logoColor=white"></a>
+</p>
+
 <p align="center">Nightfall — бесплатный проект с открытым исходным кодом. Если он вам полезен, можно поддержать мою работу через CloudTips или поставить звезду на GitHub.<br><a href="#поддержать-проект">Поддержать проект</a> · <a href="https://github.com/Nikolai752/nightfall-openwrt/stargazers">Поставить звезду</a></p>
 
 [![Views](https://gitviews.com/repo/Nikolai752/nightfall-openwrt.svg?style=flat-square&label=views&label-color=%23555&color=%2310B981)](https://github.com/Nikolai752/nightfall-openwrt)
@@ -26,11 +31,13 @@
 [![OpenWrt 25.12](https://img.shields.io/badge/OpenWrt-25.12-00a3b5?style=flat-square&logo=openwrt)](https://openwrt.org)
 [![Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-green?style=flat-square)](LICENSE)
 
-Тема для LuCI в стиле Windows 11 и Liquid Glass плюс страница **«Монитор ресурсов»** с историей, графиками, учётом трафика по устройствам и приложениям, уведомлениями в Telegram и обновлением пакетами. Интерфейс темы и монитора доступен на русском и упрощённом китайском (`zh_Hans`); стандартные страницы LuCI используют установленные переводы LuCI. Поддерживаются **OpenWrt 24.10** (пакеты `.ipk`, `opkg`) и **OpenWrt 25.12** (пакеты `.apk`, `apk`): зависимости, включая `coreutils-base64`, подтягивает пакетный менеджер, а `curl` нужен для бота Telegram и загрузки пакетов по HTTP.
+Тема для LuCI в стиле Windows 11, Liquid Glass и macOS плюс страница **«Монитор ресурсов»** с историей, графиками, учётом трафика по устройствам и приложениям, уведомлениями в Telegram и обновлением пакетами. Интерфейс темы, «Обзора» и монитора доступен на русском, английском и упрощённом китайском (`zh_Hans`); стандартные страницы LuCI используют установленные переводы LuCI. Поддерживаются **OpenWrt 24.10** (пакеты `.ipk`, `opkg`) и **OpenWrt 25.12** (пакеты `.apk`, `apk`): зависимости, включая `coreutils-base64`, подтягивает пакетный менеджер, а `curl` нужен для бота Telegram и загрузки пакетов по HTTP.
 
-**[Winter Blue v10](docs/WINTER-BLUE.md)** · Выберите фон «Снег» в «Персонализации». Откройте «Интерактивный снег» → «Настроить». На экране входа при активной зиме настройки открывает шестерёнка в правом нижнем углу.
+**Интерфейс v1.33.5.** Английская локализация наравне с русской и китайской. Пункт **Telegram проекта** рядом с «Персонализацией» открывает [новости и релизы](https://t.me/nightfall_openwrt) и [сообщество и поддержку](https://t.me/nightfall_openwrt_community); он не связан с настройками Telegram-бота роутера. **Поиск страниц LuCI** работает в обычном поле, по значку лупы в свёрнутом меню и через верхнее меню телефона (`Ctrl+K` / `Cmd+K` или `/` вне полей ввода). Меню и диалоги соответствуют выбранному стилю. Широкие таблицы прокручиваются внутри карточек. [Что изменилось](CHANGELOG.md).
 
-**Упрощённый китайский в LuCI.** [Версия 1.32.2](CHANGELOG.md) исправляет русские подписи в виджете самомониторинга, единицах измерения и диагностике. После обновления войдите в LuCI заново и обновите страницу с помощью `Ctrl+F5`.
+**[Живые сезоны](docs/SEASONS.md).** Персонализация → Вид → Сезоны: четыре сезонных пейзажа одного озера с живыми животными и интерактивностью. **[Снежная мастерская](docs/WINTER-BLUE.md)** (Winter Blue v11): 85 персонажей, конструктор, расчистка глубоких сугробов и лепка снеговиков. [Галерея](docs/SHOWCASE.md) · [Подробный справочник](docs/FEATURES.md).
+
+После обновления войдите в LuCI заново и обновите страницу с помощью `Ctrl+F5`.
 
 [Изменения мониторинга и доступа в v1.31.0](docs/audit-v1.31.0.md#русский)
 

@@ -23,7 +23,7 @@ return baseclass.extend({
 		const pinToggle = id => { try { const l = pinLoad(), i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else l.unshift(id); window.localStorage.setItem('nfm_pins', JSON.stringify(l.slice(0, 100))); } catch (e) { /* без закрепления */ } renderLogTools(); };
 		const logCsv = E('button', { type: 'button', class: 'nfm-btn', title: _('Скачать показанные записи в файл CSV'), click: () => {
 			const q = v => '"' + String(v).replace(/"/g, '""') + '"';
-			const txt = '\ufeff' + _('время;тип;событие\n') + logShown.map(x => [ new Date(x.t * 1000).toLocaleString(NF_LOC), ({ ev: _('событие'), jr: _('обрыв/перезагрузка'), bl: _('блокировка') })[x.k] || x.k, trEv(x.txt) ].map(q).join(';')).join('\n');
+			const txt = '\ufeff' + _('время;тип;событие') + '\n' + logShown.map(x => [ new Date(x.t * 1000).toLocaleString(NF_LOC), ({ ev: _('событие'), jr: _('обрыв/перезагрузка'), bl: _('блокировка') })[x.k] || x.k, trEv(x.txt) ].map(q).join(';')).join('\n');
 			const a = E('a', { href: URL.createObjectURL(new Blob([ txt ], { type: 'text/csv;charset=utf-8' })), download: _('nightfall-журнал.csv') }); document.body.appendChild(a); a.click(); a.remove();
 		} }, _('Скачать CSV'));
 		/* ---- журнал самого роутера (logread): поиск, уровень, служба ---- */
@@ -77,7 +77,7 @@ return baseclass.extend({
 			const list = rows.slice(0, 30);
 			jrnBox.replaceChildren(...(list.length ? list.map(r => E('div', { class: 'nfm-jr ' + r[1] }, [
 				E('span', { class: 'ic' }, r[1] === 'outage' ? '⚠' : '⟳'), E('time', {}, fmtTs(r[0])),
-				E('span', {}, r[1] === 'outage' ? _('Обрыв связи: ') + r[3] : r[3]), E('b', {}, r[1] === 'outage' ? fmtDur(r[2]) : '') ]))
+				E('span', {}, r[1] === 'outage' ? _('Обрыв связи: ') + trEv(r[3]) : trEv(r[3])), E('b', {}, r[1] === 'outage' ? fmtDur(r[2]) : '') ]))
 				: [ E('div', { class: 'nfm-empty' }, disabled ? _('Журнал выключен (JOURNAL=0 в настройках).') : _('Записей пока нет: журнал пополняется при обрывах связи (от двух неудачных проверок подряд) и перезагрузках роутера.')) ]));
 		}
 
@@ -200,7 +200,7 @@ return baseclass.extend({
 		function copyRouterLog() { copyRouterLogRows(rlVisible); }
 		function exportRouterLog() {
 			const quote = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-			const csv = _('\ufeffвремя;приоритет;служба;сообщение\n') + rlVisible.map(x => [ x[0], x[1], x[2], x[3] ].map(quote).join(';')).join('\n');
+			const csv = '\ufeff' + _('время;приоритет;служба;сообщение') + '\n' + rlVisible.map(x => [ x[0], x[1], x[2], x[3] ].map(quote).join(';')).join('\n');
 			const url = URL.createObjectURL(new Blob([ csv ], { type: 'text/csv;charset=utf-8' }));
 			const a = E('a', { href: url, download: 'nightfall-router-log.csv' });
 			document.body.appendChild(a); a.click(); a.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 30000);

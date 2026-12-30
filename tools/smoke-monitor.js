@@ -139,6 +139,8 @@ const EXEC = async (cmd, args) => {
 	}
 	if (n === 'nightfall-config' && args[0] === 'get') return JSON.stringify({ ok: true, values: { FAN_MODE: 'auto', FAN_PWM_PATH: '', FAN_PWM_MAX: '255', FAN_RPM_PATH: '', FAN_ALERTS: '0', FAN_ALERT_PWM: '100', FAN_ALERT_HOLD: '300', FAN_ALERT_RISE: '2', FAN_ALERT_COOLDOWN: '21600', TG: '1', TG_ALERTS: '1', TG_BOT: '1', TG_CLEAN: '0', TG_UPDATES: '1', TG_SEC: '1', TG_WIDGETS: '0', TG_REPORT: '', TG_TOKEN: '123456:TESTTOKEN', TG_CHAT: '123456789', TG_USERS: '', TG_PROXY: '', TG_IFACE: '', TG_ROUTE_MODE: 'vpn', TG_ROUTE_OUTPUT: 'steer:zm_vpn2' } });
 	if (n === 'nightfall-diag' && args[0] === 'check') return run(n, args, { PATH: DIAG_BIN + path.delimiter + ENV.PATH });
+	if (n === 'nightfall-log' && args[0] === 'read' && args[1] === '1500')
+		return JSON.stringify({ rows: [ ['12:00:00','err','uhttpd','Synthetic long token: ' + 'token'.repeat(100)] ] });
 	if (n === 'nightfall-sec' || n === 'nightfall-diag' || n === 'nightfall-log') return run(n, args);
 	if (n === 'nightfall-dns') return run(n, args, { NF_LOGREAD: path.join(T, 'dnslogread'), NF_UCI: path.join(T, 'uci_dns') });
 	if (n === 'nightfall-history' && args[0] === 'wifi') {
@@ -216,9 +218,17 @@ const fsM = {
 // below the page makes WebKit scroll the page instead of the dialog body.
 const uiM = { addNotification() {}, showModal(t, c) {
 	const overlay = document.getElementById('modal_overlay') || document.createElement('div');
-	overlay.id = 'modal_overlay'; const d = document.createElement('div'); d.id = 'mock-modal'; d.className = 'modal';
+	overlay.id = 'modal_overlay';
+	if (!overlay.hasAttribute('tabindex')) {
+		overlay.setAttribute('tabindex', '-1');
+		// LuCI UI.cancelModal() clicks the first matching .btn, not the last.
+		overlay.addEventListener('keydown', ev => {
+			if (ev.key === 'Escape') overlay.querySelector('.right > button, .right > .btn, .button-row > .btn')?.click();
+		});
+	}
+	const d = document.createElement('div'); d.id = 'mock-modal'; d.className = 'modal';
 	const h = document.createElement('h4'); h.append(t); d.append(h); [].concat(c).forEach(x => d.append(x));
-	overlay.replaceChildren(d); document.body.append(overlay); document.body.classList.add('modal-overlay-active'); return d;
+	overlay.replaceChildren(d); document.body.append(overlay); document.body.classList.add('modal-overlay-active'); overlay.focus(); return d;
 }, hideModal() { document.getElementById('modal_overlay')?.remove(); document.body.classList.remove('modal-overlay-active'); }, tabs: {}, createHandlerFn: f => f };
 // Smoke-тест проверяет статичный набор фикстур. Таймер LuCI-поллинга здесь отключён:
 // периодический rerender заменял DOM вкладок во время Playwright click и вызывал случайные таймауты.
@@ -232,6 +242,79 @@ const modules = Object.entries(MODULES).map(([name, source]) => name === 'Charts
 	new Function('baseclass', 'Charts', source)(baseclass, charts));
 window.__mod = (new Function('view', 'rpc', 'fs', 'poll', 'ui', 'network', 'DevId', ...Object.keys(MODULES), SRC.replace(/^'require[^\\n]*\\n/gm, '')))(viewM, rpcM, fsM, pollM, uiM, netM, { identify: () => null }, ...modules);
 `;
+// Regression: the real router log severity controls must fit and be operable,
+// including the filters previously clipped by .nfm-card on phones.
+async function checkJournalFilterLayout(p, vn, vp, mobile) {
+	const keys = ['all', 'warn', 'err', 'info', 'debug'];
+	const attrs = ['data-nf-style', 'data-darkmode', 'data-nf-glass', 'data-nf-gtone'];
+	const previous = await p.evaluate(attrs => ({values:attrs.map(a => document.documentElement.getAttribute(a)), maxWidth:document.getElementById('m').style.maxWidth}), attrs);
+	const palettes = ['', 'mac', 'glass'].flatMap(style => ['false', 'true'].map(dark => [style, dark, dark === 'true' ? 'dark' : 'light']));
+	palettes.push(['glass', 'true', 'light'], ['glass', 'false', 'dark']);
+	try {
+		for (const width of (mobile ? [320, vp.width] : [768, 900, vp.width])) {
+			await p.setViewportSize({width, height:vp.height});
+			// Simulate the native desktop sidebar at the 900px breakpoint; the
+			// Monitor fixture itself has no LuCI sidebar.
+			await p.evaluate(({width,previous}) => {document.getElementById('m').style.maxWidth=width===900?'580px':previous.maxWidth;}, {width,previous});
+			for (const [style, dark, tone] of palettes) {
+				await p.evaluate(({style, dark, tone}) => Object.assign(document.documentElement.dataset, {nfStyle:style, darkmode:dark, nfGlass:'on', nfGtone:tone}), {style,dark,tone});
+				const label = `${vn}/${width}/${style || 'fluent'}/${dark}/${tone}`;
+				const tabs = p.locator('.nfm-log-tabs');
+				const geometry = await tabs.evaluate(el => {
+					const t = el.getBoundingClientRect(), c = el.closest('.nfm-card').getBoundingClientRect();
+					return { fits:t.left >= c.left - 1 && t.right <= c.right + 1 && t.right <= innerWidth + 1,
+						wrap:getComputedStyle(el).flexWrap, rows:new Set([...el.querySelectorAll('button')].map(e=>Math.round(e.getBoundingClientRect().top))).size, buttons:[...el.querySelectorAll('button')].map(e => {const r=e.getBoundingClientRect(); return r.left >= c.left - 1 && r.right <= c.right + 1 && r.right <= innerWidth + 1;})};
+				});
+				if (!geometry.fits || geometry.buttons.length !== 5 || geometry.buttons.some(x => !x) || geometry.wrap !== 'wrap' || (width >= 1280 && geometry.rows !== 1)) {
+					bad(label + ': clipped severity filter: ' + JSON.stringify(geometry)); continue;
+				}
+				for (const key of keys) {
+					const btn = tabs.locator('button[data-k="' + key + '"]');
+					await btn.scrollIntoViewIfNeeded();
+					const hit = await btn.evaluate(e => {const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));});
+					if (!hit) { bad(label + ': severity control is covered: ' + key); continue; }
+					if (mobile) await btn.tap(); else await btn.click();
+					if (!(await btn.evaluate(e => e.classList.contains('on')))) bad(label + ': severity click did not select ' + key);
+				}
+				const all = tabs.locator('button[data-k="all"]');
+				await all.focus(); await all.press('Enter');
+				if (!(await all.evaluate(e => e.classList.contains('on')))) bad(label + ': severity keyboard selection failed');
+			}
+		}
+	} finally {
+		await p.evaluate(({attrs,previous}) => {attrs.forEach((a,i) => previous.values[i] == null ? document.documentElement.removeAttribute(a) : document.documentElement.setAttribute(a,previous.values[i]));document.getElementById('m').style.maxWidth=previous.maxWidth;}, {attrs,previous});
+		await p.setViewportSize(vp);
+	}
+}
+// The actual Monitor opens these via ui.showModal() (the fixture supplies its shell).
+async function checkReportModalContainment(p, vn, vp, kind) {
+	const panel = p.locator('#mock-modal');
+	const attrs = ['data-nf-style','data-darkmode','data-nf-glass','data-nf-gtone'];
+	const old = await p.evaluate(attrs => attrs.map(a => [a,document.documentElement.getAttribute(a)]),attrs);
+	try {
+		for (const width of [320,375,390,768,1280]) {
+			await p.setViewportSize({width,height:vp.height});
+			for (const style of ['', 'glass', 'mac']) for (const dark of ['false','true']) for (const glass of ['on','off']) {
+				await p.evaluate(({style,dark,glass}) => {
+					Object.assign(document.documentElement.dataset,{nfStyle:style,darkmode:dark,nfGlass:glass,nfGtone:'auto'});
+				},{style,dark,glass});
+				const geometry = await panel.evaluate(el => {
+					const r=el.getBoundingClientRect(), log=el.querySelector(':scope > .nfm-evlist');
+					const buttons=[...el.querySelectorAll(':scope > .button-row > button')];
+					return {modal:el.scrollWidth-el.clientWidth,
+						log:log ? log.scrollWidth-log.clientWidth : 0,
+						buttons:buttons.map(b=>{const x=b.getBoundingClientRect();return x.width>0 && x.left>=r.left-1 && x.right<=r.right+1;})};
+				});
+				if (geometry.modal>2 || geometry.log>2 || geometry.buttons.length!==(kind==='service'?1:3) || geometry.buttons.some(ok=>!ok))
+					bad(vn + '/' + width + '/' + style + '/' + dark + '/' + glass + ': ' + kind + ' dialog overflow ' + JSON.stringify(geometry));
+			}
+		}
+	} finally {
+		await p.evaluate(old => old.forEach(([a,v])=>v===null ? document.documentElement.removeAttribute(a) : document.documentElement.setAttribute(a,v)),old);
+		await p.setViewportSize(vp);
+	}
+}
+
 (async () => {
 	const b = await (process.env.NF_WIFI_ONLY && process.env.NF_WIFI_BROWSER === 'webkit' ? require('playwright').webkit : chromium).launch(process.env.NF_TEST_BROWSER_EXEC ? { executablePath: process.env.NF_TEST_BROWSER_EXEC } : {});
 	const names = { wifi: 'Wi-Fi клиенты', devs: 'Доступ в интернет', apps: 'Трафик по категориям', diag: 'Диагностика сети', sec: 'Сводка безопасности', log: 'Журнал событий' };
@@ -299,6 +382,13 @@ window.__mod = (new Function('view', 'rpc', 'fs', 'poll', 'ui', 'network', 'DevI
 			await checkWifiClients(p, vn, vp, OUT);
 			if (errs.length) bad(vn + ': ' + errs.join('; '));
 			console.log('Wi-Fi clients: ' + vn + ' OK'); await p.close(); continue;
+		}
+		if (process.env.NF_UI_LAYOUT_ONLY) {
+			await p.locator('.nfm-ti[data-ic="log"]').click();
+			await p.evaluate(() => window.__runMonitorTick());
+			await checkJournalFilterLayout(p, vn, vp, mobile);
+			errs.filter(e => !/Failed to load resource|404/.test(e)).forEach(e => bad(vn + ': ' + e));
+			await p.close(); continue;
 		}
 		const fanLegendSelector = '.nfm-legend .nfm-leg:has(.c-fan)';
 		const initialFanLegend = (await p.locator(fanLegendSelector).textContent()).replace(/\s+/g, '');
@@ -450,6 +540,10 @@ window.__mod = (new Function('view', 'rpc', 'fs', 'poll', 'ui', 'network', 'DevI
 				await search.fill('');
 				if (!(await details.evaluate(el => el.open))) bad(vn + ': список скриптов потерял состояние после очистки поиска');
 				await summary.click();
+				await p.locator('.nfm-svc').filter({ hasText: 'uhttpd' }).getByRole('button', { name:'Журнал', exact:true }).click();
+				await p.locator('#mock-modal .nfm-evlist').getByText(/Synthetic long token/).waitFor();
+				await checkReportModalContainment(p,vn,vp,'service');
+				await p.locator('#mock-modal').getByRole('button',{name:'Закрыть',exact:true}).click();
 			}
 			if (k === 'log') {
 				for (const w of [ 'Обрыв связи', 'Камера: доступ закрыт', 'Камера: доступ открыт' ]) if (!vis.includes(w)) bad(vn + ': в «Журнале» нет «' + w + '»');
@@ -728,6 +822,59 @@ const tgIcon = await p.$eval('.nfm-tab[data-ic="tg"]', el => {
 				};
 				if (await p.locator('.nfm-tg-metric').count() !== 4 || await p.locator('.nfm-tg-dialog[open]').count())
 					bad(vn + ': TG Bot compact dashboard missing');
+				// The dashboard strip/metrics and shared top controls are not .nfm-card.
+				// Exercise their real DOM across appearance modes, including the opposite
+				// glass tone, and ensure the ordinary cards still use the same material.
+				const materialFailures = await p.evaluate(() => {
+					const root = document.documentElement, failures = [];
+					const attrs = ['data-nf-style','data-nf-glass','data-nf-gtone','data-darkmode'];
+					const saved = attrs.map(k => [k,root.getAttribute(k)]);
+					const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
+					const ctx = canvas.getContext('2d');
+					const pixel = color => {
+						ctx.clearRect(0,0,1,1); ctx.fillStyle = color; ctx.fillRect(0,0,1,1);
+						return [...ctx.getImageData(0,0,1,1).data];
+					};
+					const styleOf = el => {
+						const css = getComputedStyle(el);
+						return { bg: pixel(css.backgroundColor), fg: pixel(css.color),
+							blur: css.backdropFilter, tone: css.colorScheme };
+					};
+					try {
+						for (const style of ['', 'mac', 'glass']) for (const dark of [false,true]) {
+							for (const [glass,tone] of style === 'glass' ?
+								[['off','auto'],['on','auto'],['on','light'],['on','dark']] :
+								[['off','auto'],['on','auto']]) {
+								root.setAttribute('data-nf-style',style);
+								root.setAttribute('data-nf-glass',glass);
+								root.setAttribute('data-nf-gtone',tone);
+								if (dark) root.setAttribute('data-darkmode','true'); else root.removeAttribute('data-darkmode');
+								const ref = document.querySelector('.nfm-tg-page .nfm-card');
+								const items = [...document.querySelectorAll('.nfm-tg-strip,.nfm-tg-metric,.nfm-top > .nfm-btn')];
+								const standard = styleOf(ref);
+								const on = style === 'glass' && glass === 'on';
+								for (const el of items) {
+									const actual = styleOf(el);
+									// Color-mix uses a tinted fill for the strip; it must still be translucent.
+									const strip = el.classList.contains('nfm-tg-strip');
+									const isTop = el.parentElement.classList.contains('nfm-top');
+									const sameTone = actual.fg.every((v,i) => Math.abs(v-standard.fg[i]) <= 1);
+									const matchFill = actual.bg.every((v,i) => Math.abs(v-standard.bg[i]) <= 1);
+									const material = on ? actual.bg[3] > 0 && actual.bg[3] < 255 &&
+										(actual.blur.includes('blur(')) && sameTone &&
+										(strip ? actual.bg[3] > standard.bg[3] : matchFill) &&
+										(isTop || actual.blur === standard.blur) :
+										actual.bg[3] === 255 && actual.blur === 'none';
+									if (!material) failures.push({style,dark,glass,tone,classes:el.className,actual,standard});
+								}
+							}
+						}
+					} finally {
+						for (const [k,v] of saved) { if(v === null) root.removeAttribute(k); else root.setAttribute(k,v); }
+					}
+					return failures;
+				});
+				if (materialFailures.length) bad(vn + ': TG/Monitor glass material ' + JSON.stringify(materialFailures.slice(0,8)));
 				const destinations = await p.locator('.nfm-tg-page [data-open]').evaluateAll(nodes => nodes.map(n => n.dataset.open));
 				if (destinations.length !== 12 || new Set(destinations).size !== destinations.length)
 					bad(vn + ': повторяющиеся или отсутствующие окна TG Bot ' + destinations.join(', '));
@@ -1246,6 +1393,7 @@ const tgIcon = await p.$eval('.nfm-tab[data-ic="tg"]', el => {
 				if (!pt.includes('Память по программам за период') || !pt.includes('возможна утечка')) bad(vn + ': нет карточки памяти по программам с признаком утечки');
 			}
 			if (k === 'log') {
+				if (vn === 'desktop' || vn === 'mobile') await checkJournalFilterLayout(p, vn, vp, mobile);
 				/* Reset search and date range before testing pinning. Fixture timestamps are relative to now. */
 				await p.fill('.nfm-search[aria-label="Поиск по журналу"]', '');
 				await p.selectOption('select[aria-label="Период"]', '0');
@@ -1291,7 +1439,17 @@ const tgIcon = await p.$eval('.nfm-tab[data-ic="tg"]', el => {
 				if (!mt.includes('Трафик за 14 дней') || !mt.includes('192.168.1.20') || !mt.includes('Впервые замечено')) bad(vn + ': карточка устройства не открылась: ' + mt.slice(0, 120));
 				if (/NaN|undefined|не число Б/.test(mt)) bad(vn + ': карточка устройства содержит нечисловой трафик');
 				if (!/МБ|ГБ|КБ|Б/.test(mt)) bad(vn + ': карточка устройства не отформатировала объём трафика');
+				await checkReportModalContainment(p,vn,vp,'device');
 				await p.screenshot({ path: path.join(OUT, 'monitor-devcard-' + vn + '.png') });
+				let escapedConfirm = false;
+				const reject = async d => { escapedConfirm = true; await d.dismiss(); };
+				p.on('dialog', reject);
+				try {
+					await p.locator('#modal_overlay').focus();
+					await p.keyboard.press('Escape');
+					if (escapedConfirm || await p.locator('#mock-modal').isVisible())
+						bad(vn + ': Escape must close the device card and must not invoke an action');
+				} finally { p.off('dialog', reject); }
 				await p.evaluate(() => { document.getElementById('modal_overlay')?.remove(); document.body.classList.remove('modal-overlay-active'); });
 			}
 			if (k === 'devs') await p.screenshot({ path: path.join(OUT, 'monitor-devs-' + vn + '.png') });

@@ -16,6 +16,11 @@
   <a href="https://pay.cloudtips.ru/p/7e7fa6da"><img alt="Support the author — CloudTips" src="https://img.shields.io/badge/Support%20the%20author-b45309?style=for-the-badge"></a>
 </p>
 
+<p align="center">
+  <a href="https://t.me/nightfall_openwrt"><img alt="Telegram · News" src="https://img.shields.io/badge/Telegram%20%C2%B7%20News-229ED9?style=for-the-badge&logo=telegram&logoColor=white"></a>
+  <a href="https://t.me/nightfall_openwrt_community"><img alt="Community · Forum" src="https://img.shields.io/badge/Community%20%C2%B7%20Forum-6366f1?style=for-the-badge&logo=telegram&logoColor=white"></a>
+</p>
+
 <p align="center">Nightfall is free and open source. If you find it useful, you can support my work through CloudTips or leave a star on GitHub.<br><a href="#support-the-project">Support the project</a> · <a href="https://github.com/Nikolai752/nightfall-openwrt/stargazers">Star on GitHub</a></p>
 
 [![Views](https://gitviews.com/repo/Nikolai752/nightfall-openwrt.svg?style=flat-square&label=views&label-color=%23555&color=%2310B981)](https://github.com/Nikolai752/nightfall-openwrt)
@@ -27,11 +32,13 @@
 
 A LuCI theme in the style of Windows 11 and Liquid Glass, plus a **Resource Monitor** page with history, charts, traffic accounting by device and by application, Telegram notifications and package-based updates. Supports **OpenWrt 24.10** (`.ipk` packages, `opkg`) and **OpenWrt 25.12** (`.apk` packages, `apk`): dependencies such as `coreutils-base64` are resolved by the package manager, while `curl` is needed for the Telegram bot and HTTP package downloads.
 
-> **Language note.** The theme and Resource Monitor currently include Russian and Simplified Chinese (`zh_Hans`) translations, but the Overview dashboard and Resource Monitor interface are not yet translated into English. We are looking for volunteers to help with the English UI translation; contributions are welcome via [Issues](https://github.com/Nikolai752/nightfall-openwrt/issues). Standard LuCI pages (Network, Firewall, etc.) continue to use the translations supplied by LuCI. To switch to Simplified Chinese, use System → System → Language and Style after installation; installation registers `zh_cn` but does not change the selected language automatically.
+> **Interface languages.** The Nightfall theme, Overview and Resource Monitor are available in Russian, English and Simplified Chinese (`zh_Hans`). Choose the language in System → System → Language and Style; Auto honors the browser language, and Russian is registered even without the optional system Russian translation package. Standard LuCI pages use LuCI translations; free-form service messages, external logs and Telegram notification texts may retain their original language.
 
-**[Winter Blue v10](docs/WINTER-BLUE.en.md)** · Choose Snow in Personalization and open Winter Blue settings. On the sign-in screen the bottom-right gear appears when winter is active.
+**Interface v1.33.5.** English localization alongside Russian and Chinese. **Project Telegram** next to Personalization opens [news and releases](https://t.me/nightfall_openwrt) and [community and support](https://t.me/nightfall_openwrt_community); it is unrelated to the router's Telegram bot settings. **LuCI page search** works in the regular field, via the magnifier in the collapsed sidebar and in the phone top menu (`Ctrl+K` / `Cmd+K` or `/` outside input fields). Menus and dialogs follow the selected style. Wide tables scroll inside their cards. [What changed](CHANGELOG.md).
 
-**Simplified Chinese in LuCI.** [Version 1.32.2](CHANGELOG.md) fixes Russian labels in the self-monitoring widget, measurement units and diagnostics. After updating, sign in to LuCI again and press `Ctrl+F5`.
+**[Living seasons](docs/SEASONS.en.md).** Personalization → Appearance → Seasons: four seasonal landscapes of the same lake with wildlife and interactions. **[Snow Workshop](docs/WINTER-BLUE.en.md)** (Winter Blue v11): 85 characters, builder, deep snowdrift clearing and snowman building. [Showcase](docs/SHOWCASE.en.md) · [Feature reference](docs/FEATURES.en.md).
+
+After updating, sign in to LuCI again and press `Ctrl+F5`.
 
 [Monitoring and access changes in v1.31.0](docs/audit-v1.31.0.md#english)
 

@@ -10,9 +10,13 @@ The [v1.31.0 notes](docs/audit-v1.31.0.md#english) explain how IP reassignment a
 
 Connected an extender through transparent WDS? The [native WDS guide](docs/native-wds.md) explains why Nightfall shows downstream devices while the stock wireless association list labels only the connected radio peer. Client signal measurements remain on the extender.
 
-## How do I search Winter Blue and restore snowfall?
+## Where are the official Telegram channels?
 
-The village panel currently uses Russian labels. Search by part of a section name. Enter opens the first result and Esc clears the query. If snow stops, check density, Nightfall animation and system reduced motion. Open Диагностика to check frame rate. Hard refresh after an upgrade. [Winter Blue](docs/WINTER-BLUE.en.md)
+Starting with v1.33.5, open Project Telegram next to Personalization. In the collapsed sidebar it is the paper-plane icon; on phones, open the top menu first. Select [News and releases](https://t.me/nightfall_openwrt) or [Community and support](https://t.me/nightfall_openwrt_community). The public links require no bot setup or token.
+
+## How do I open Seasons and restore snowfall?
+
+Open **Personalization → Appearance → Seasons → Winter → Interactive snow**. Set snowfall intensity above zero and enable Interactivity for snowman building and reactions. If cards are dark but the landscape is daytime, set Time of day to Follow theme. Use 200% for a deep bottom snowbank; card-top snow does not get the extra depth, and the bottom bank remains a continuous foreground layer. If snow hides a label, sweep it away with the pointer; native buttons and links still work. On phones, lower the snow depth if needed. The gallery and constructor are in Snow Workshop. Reduced motion or disabled animation leaves a static frame. After upgrading, sign in again and press Ctrl+F5 (reopen the page or web app on phones). [Snow Workshop](docs/WINTER-BLUE.en.md) · [Four seasons](docs/SEASONS.en.md)
 
 ## Contents
 
@@ -275,6 +279,10 @@ The archive does not contain OpenWrt network settings. Only Nightfall settings a
 
 ## Theme appearance and settings
 
+### How do I find a page when the sidebar is collapsed?
+
+Select the magnifier in the sidebar or press **Ctrl+K** (**Cmd+K** on Mac). On a phone, open the top menu and tap its search field. Type a page or section name, then select a result or use the arrow keys and **Enter**. **Esc** closes search. It only finds pages already available in your LuCI menu. This is menu search, not a Wi‑Fi scan. [More about navigation](docs/FEATURES.en.md).
+
 ### The save bar covers an open dropdown in Liquid Glass ([#238](https://github.com/Nikolai752/nightfall-openwrt/issues/238))
 
 For example Network → DNS → Logging → Log facility, or Cache → Cache arbitrary resource records. This is a Glass stacking issue, not a DNS service malfunction. Version 1.33.2 corrects the stacking order while the list is open. Update to the signed stable v1.33.2 or newer **once it is published**, sign in to LuCI again and press Ctrl+F5; on a phone, close and reopen the page or web app. Until the update is available, temporarily choose Windows 11 (Mica/Fluent) in Personalization. If the problem persists, include the Nightfall version, browser, theme style, viewport size and specific form field; redact IP/MAC addresses and private details from screenshots.
@@ -337,6 +345,9 @@ Phones using a **Private Wi-Fi Address** use a randomized MAC address, so the ma
 ---
 
 ## Traffic and charts
+
+### Why is the new client speed chart empty or broken into segments?
+In Status → Devices, the aggregate chart covers the last three minutes of **accounted LAN/VLAN-client Internet rates**, including IPv4 and IPv6, not WAN port speed. Collector accumulates aggregate RX/TX in RAM even with LuCI closed. Several successful samples are needed after startup; stopped collection, unavailable accounting or failed samples produce dashes or gaps, and a restart starts a new window. Software or hardware flow offloading may make accounting incomplete. Each device's live chart is still collected on the open page; ordinary long-term traffic history and USB storage are separate. [Details and diagnosis](docs/traffic-accounting.en.md#three-minutes-of-client-speed).
 
 ### Why are some clients missing in Wi-Fi now, and why are there gaps in the signal chart?
 

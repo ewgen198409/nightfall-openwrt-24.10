@@ -187,7 +187,7 @@
 			var m = out.match(/Архив загружен:\s*(\/[^\s]+\.tar\.gz)/);
 			if (!m) throw new Error(out || tr('Не удалось проверить загруженный архив.'));
 			backupRestorePath = m[1]; refs.backupApply.hidden = false;
-			backupNote(out + tr('\nАрхив проверен. Нажмите «Восстановить настройки», когда будете готовы.'));
+			backupNote(out + '\n' + tr('Архив проверен. Нажмите «Восстановить настройки», когда будете готовы.'));
 		}).catch(function (e) {
 			backupExec([ 'upload-abort', id ]).catch(function () {});
 			backupNote(tr('Загрузка или проверка не удалась: ') + e.message, true);
@@ -198,7 +198,7 @@
 		if (!window.confirm(tr('Восстановить настройки Nightfall из выбранного архива? Текущие настройки Nightfall будут заменены. Сетевые настройки OpenWrt не меняются; текущий TG_TOKEN сохраняется.'))) return;
 		backupBusyState(true); backupNote(tr('Восстанавливаю настройки…'));
 		backupExec([ 'restore', backupRestorePath, 'apply' ]).then(function (out) {
-			backupNote(out + tr('\nПерезагрузите страницу LuCI, чтобы применить настройки персонализации.'));
+			backupNote(out + '\n' + tr('Перезагрузите страницу LuCI, чтобы применить настройки персонализации.'));
 			backupRestorePath = ''; refs.backupApply.hidden = true;
 		}).catch(function (e) { backupNote(tr('Восстановление не выполнено: ') + e.message, true); }).then(function () { backupBusyState(false); });
 	}
@@ -226,7 +226,8 @@
 		var enums = {
 			navOpenMode:'click hover', fontFam:' system rounded humanist serif mono', icStyle:'line duo big', mode:'auto light dark',
 			ovCols:'0 1 2 3', density:'normal compact', font:'sm md lg', radius:'sharp md round', glass:'on off',
-			loginBg:'mica flat aurora waves tod rain sunset mountains city space lava cyber rainglass forest fogmount underwater photo', loginSeason:'off winter spring summer autumn',
+			loginBg:'mica flat aurora waves tod rain sunset mountains city space lava cyber rainglass forest fogmount underwater photo', loginSeason:'off winter spring summer autumn seasonal',
+			worldTime:'auto day night theme', worldQuality:'auto eco normal max', worldWeather:'random real clear',
 			style:' glass mac', constKind:'off net bubbles meteors rain sparks matrix petals ripples orbits confetti', ovSize:'sm md lg', glassTone:'auto light dark',
 			chart:'area line bars step', chartPal:'accent vivid mono warm cool sunset neon pastel nord dracula', chartW:'1 2 3',
 			cusFont:' system rounded humanist serif mono', cusShadow:' none soft deep'
@@ -273,7 +274,9 @@
 			var src = d && typeof d === 'object' ? (d.prefs || d.p || d) : null;
 			var clean = src && typeof src === 'object' ? cleanPrefs(src) : null;
 			if (!clean) { ioNote(tr('Это не файл настроек Nightfall.'), true); return; }
-			prefs = Object.assign({}, DEFAULTS, prefs, clean); save(); applyAll(); refreshPanel();
+			if (typeof clean.worldInteract === 'boolean') clean.snowInteraction = clean.worldInteract;
+            else if (typeof clean.snowInteraction === 'boolean') clean.worldInteract = clean.snowInteraction;
+            prefs = Object.assign({}, DEFAULTS, prefs, clean); save(); applyAll(); refreshPanel();
 			ioNote(tr('Настройки загружены.'));
 		};
 		rd.onerror = function () { ioNote(tr('Не удалось прочитать файл.'), true); };

@@ -4,7 +4,7 @@ Nightfall поставляется **только пакетами OpenWrt**: `.
 
 ## 1. Подготовка
 
-- Версия в `luci-theme-nightfall/htdocs/luci-static/nightfall/version.json` должна совпадать с верхним разделом `CHANGELOG.md`.
+- Версия в `luci-theme-nightfall/htdocs/luci-static/nightfall/version.json` должна совпадать с верхним разделом `CHANGELOG.md`. При изменении CSS или JS обновите единый параметр кеша `?v=…` в `luci-theme-nightfall/ucode/template/themes/nightfall/header.ut`.
 - Перед сборкой запустите проверки: `sh tools/check.sh` и `sh tools/test-package-scripts.sh`.
 - Для локальной сборки нужен OpenWrt SDK, соответствующий версии и целевой платформе роутера, и хост-инструменты (`make`, `tar`, `sha256sum`, `node`, `curl`, `zstd/unzstd`).
 

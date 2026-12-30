@@ -4,7 +4,7 @@ Nightfall is delivered **only as OpenWrt packages**: `.ipk` for 24.10 (`opkg`) a
 
 ## 1. Preparation
 
-- The version in `luci-theme-nightfall/htdocs/luci-static/nightfall/version.json` should match the top section of `CHANGELOG.md`.
+- The version in `luci-theme-nightfall/htdocs/luci-static/nightfall/version.json` should match the top section of `CHANGELOG.md`. When CSS or JS changes, update the shared cache parameter `?v=…` in `luci-theme-nightfall/ucode/template/themes/nightfall/header.ut`.
 - Run checks before building: `sh tools/check.sh` and `sh tools/test-package-scripts.sh`.
 - A local build needs an OpenWrt SDK matching your router's version and target, plus host tools (`make`, `tar`, `sha256sum`, `node`, `curl`, `zstd/unzstd`).
 
