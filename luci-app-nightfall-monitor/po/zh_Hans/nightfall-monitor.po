@@ -2871,6 +2871,15 @@ msgstr "内核、缓冲与 /tmp"
 msgid "Яндекс"
 msgstr "Yandex"
 
+msgid "Кинопоиск"
+msgstr "Kinopoisk"
+
+msgid "Яндекс Музыка"
+msgstr "Yandex 音乐"
+
+msgid "Яндекс · стриминг"
+msgstr "Yandex · 流媒体"
+
 msgid "Яндекс.Зеркало (Россия)"
 msgstr "Yandex 镜像（俄罗斯）"
 
@@ -6118,3 +6127,12 @@ msgstr "无法更新历史记录"
 
 msgid "Не удалось определить политику входящих соединений WAN."
 msgstr "无法确定 WAN 入站连接策略。"
+
+msgid "Уровень"
+msgstr "级别"
+
+msgid "Повторы"
+msgstr "重复次数"
+
+msgid "Детали события"
+msgstr "事件详情"

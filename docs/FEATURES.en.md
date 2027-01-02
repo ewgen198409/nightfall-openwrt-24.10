@@ -10,6 +10,9 @@
 
 **Theme**
 - Three styles: Windows 11 (Mica, cards), Liquid Glass (translucent blurred materials) and macOS (frosted surfaces). Shared palettes, fonts and radii apply to cards, forms, tables and dialogs in LuCI, Resource Monitor and Devices.
+- **Icons:** all 30 presets inherit their base style: thin strokes for Windows 11, coloured outlines for Liquid Glass and coloured tiles for macOS. Switching themes also switches the icons in navigation and Resource Monitor.
+- **Liquid Glass (v1.33.6):** independent Monitor buttons and floating menus use one blur layer; controls nested in Overview, Seasons and Snow Workshop use accent tint without a second filter. Menus and search follow the glass tone and density; from 0 to 8 px of blur floating panels are opaque, and the contrast floor fades continuously up to 20 px. What’s new keeps a solid surface at every blur setting; Glass-off buttons and panels are opaque.
+- **Chart controls:** 1 / 1.6 / 2.6 px are the three line thicknesses. Saved grid, moving highlight, Overview tile rings and load-colour switches now display the correct state. 100% glass opacity means the default material density, not complete opacity. Automatic animation suppression can activate on a device reporting 2 GB of memory or less or two logical cores or fewer; system reduced-motion takes precedence.
 - Light and dark modes, switching automatically by system setting or by schedule.
 - 12 accent colors plus a custom color.
 - **30 one-tap presets**, for example: Nord, Dracula, Tokyo Night, Gruvbox, Catppuccin, Rosé Pine, OLED, Terminal, Paper, plus Night, Aurora, Graphite and Sakura.
@@ -19,6 +22,8 @@
 - Animations: smooth page changes, a pulsing "Online" dot, a ripple on buttons (all can be turned off in Personalisation).
 - The Personalization menu has five tabs: Theme, Appearance, Login, Overview, More. Main preferences sync to the router after login and follow you across browsers; background favourites and Snow Workshop favourites/custom designs stay local.
 - **Navigation (v1.33.5):** collapsible menu and quick theme toggle. Wide screens with the sidebar expanded retain the familiar search field; in the collapsed sidebar select the magnifier, and on phones open the top menu and tap its search field. `Ctrl+K` / `Cmd+K` or `/` when not typing in a field open search (or focus the regular field). Arrow keys select a result, Enter or a tap opens the page, and Escape closes search or clears the regular field. Results show their sections; search runs locally and covers only the available pages in the current LuCI menu, without contacting external services. Action menus and dialogs follow the selected style and tone, including Glass-off mode.
+- Stock Overview Wi-Fi radio cards adapt to the available space: two columns when they fit and one on narrow screens, with long names wrapping.
+- The v1.33.6 What’s new dialog separates versions, adapts headings and lists to the phone screen, and renders allowed HTTPS links to github.com and t.me; other links are displayed as text, while the existing bold and inline-code formatting is retained.
 - Mobile layout: bottom section bar, settings shown as cards, a compact one-row "Apply / Save / Reset" bar that adapts to the phone screen. Dropdowns fit the available space and empty tables are centered.
 - **Liquid Glass forms (v1.33.2):** an open dropdown in a standard LuCI form stays above the save bar, including DNS settings. The normal stacking order returns on close. [Troubleshooting](../FAQ.en.md).
 - Lock-screen style login page with a router summary (shown to local-network clients only).
@@ -41,7 +46,9 @@
 - **Wi‑Fi extras:** 2.4/5 GHz comparison, recommendations for weak signal and frequent disconnects, a client join/leave journal.
 - **Settings checks** in Security (root password, Wi‑Fi encryption, SSH password login, HTTPS for LuCI), a period picker and CSV export in Log, and a per-service log button in Services.
 - **Blocking offenders:** in Security a "Close for 24 h" button next to noisy addresses (nft table `nightfall_ban`, cleared on router reboot), a list of closed addresses with an "Open" button; the bot reports bursts of failed logins in Telegram (`TG_SEC`).
-- **Router log** (logread) with search and filters in the Log tab, **DNS statistics** in Network (needs `dhcp.@dnsmasq[0].logqueries=1`) and a **device card** opened by clicking a row in Devices.
+- **Router log:** search and filter `logread` entries in the Log tab. Select an entry to show details on the right in a wide view or below the row in a narrow one. Use the close button, or press Esc while focus is inside the entry. Grouping repeats does not merge the individual filtered entries in copied text or CSV.
+- **DNS Observer in the system log:** startup, the map path and final counters are logged at `info`; a missing LAN interface is a `warn`, and observer startup errors remain `err`.
+- **DNS statistics** in Network (needs `dhcp.@dnsmasq[0].logqueries=1`) and a **device card** opened by clicking a row in Devices.
 - **Diagnostics:** ping, background traceroute and per-hop loss checks, DNS, router speed tests and a "Check everything" button (gateway, internet, DNS). Long-running route checks no longer depend on a single long RPC request. If the gateway does not respond to ICMP, its neighbor state is checked; when the internet works this is a warning, not an error.
 - **Security:** failed and successful SSH and LuCI logins, most frequent offenders, open router ports, port forwards, new devices, versions. Read-only: it only shows what the router already logs.
 - **Log:** events, outages, reboots and blocks in one feed with search and filter.

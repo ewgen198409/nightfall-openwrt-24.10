@@ -1,3 +1,65 @@
+## v1.33.7 · Журнал роутера, значки тем и стриминг Яндекса
+
+- **Журнал.** В «Мониторе ресурсов → Журнал» нажмите запись: на широком экране подробности открываются справа, на узком — под строкой. Закройте их повторным нажатием, крестиком или клавишей Esc. Автообновление и копирование через HTTP не уводят фокус; копирование и CSV сохраняют отдельные исходные записи, даже когда повторы сгруппированы.
+- **DNS Observer.** Штатный запуск, путь к карте и итоговые счётчики больше не выглядят как ошибки: в системном журнале это `daemon.info`. Если сборщик не нашёл интерфейс LAN, это `daemon.warn`; настоящие ошибки запуска остаются `daemon.err`. Захват DNS и хранение истории не менялись.
+- **Значки.** Все 30 пресетов наследуют значки своего базового стиля: тонкие линии Windows 11, цветной контур Liquid Glass и цветные плитки macOS. Оформление переключается вместе с темой; сохранены доступные названия кнопок и цвета системного режима высокой контрастности.
+- **Трафик приложений.** Новые соединения с доменами `kinopoisk.ru` и `music.yandex.ru` учитываются отдельно как Кинопоиск и Яндекс Музыка. Общие узлы `strm.yandex.net` и `strm.yandex.ru` относятся к «Яндекс · стриминг»: по ним нельзя надёжно отличить видео от музыки. Остальные совпадения общего правила остаются «Яндексом». Прошлая статистика не перераспределяется, а открытые соединения могут сохранить прежнюю метку.
+- **Совместимость правил.** Пользовательское правило, существовавшее до появления нового встроенного домена, по-прежнему можно отключить и отредактировать. Новые конфликты не разрешаются. В карточке устройства новые категории переведены на английский и упрощённый китайский; пользовательские названия не меняются.
+
+### English
+
+## v1.33.7 · Router log, theme icons and Yandex streaming
+
+- **Router log.** Select an entry in Resource Monitor → Log. Its details open on the right in a wide view or below the row in a narrow one. Select it again, click the close button or press Esc to dismiss. Auto-refresh and copying over HTTP now preserve keyboard focus. Copy and CSV export keep the original individual entries even when repeats are grouped.
+- **DNS Observer.** Normal startup, the map path and final counters now appear as `daemon.info` in the system log. A LAN interface missing from the collector is a `daemon.warn`; actual observer startup errors remain `daemon.err`. DNS capture and history storage are unchanged.
+- **Icons.** All 30 presets inherit icons from their base style: thin strokes for Windows 11, coloured outlines for Liquid Glass and coloured tiles for macOS. Switching styles switches the icons; accessible button names and system high-contrast colours are preserved.
+- **Application traffic.** New connections attributed to `kinopoisk.ru` and `music.yandex.ru` are labelled Kinopoisk and Yandex Music. Shared `strm.yandex.net` and `strm.yandex.ru` hosts are labelled Yandex · streaming: their DNS names do not reliably distinguish video from music. Other matches of the generic Yandex rule keep their label. Existing history is not redistributed, and active connections may retain the prior label.
+- **Existing rules.** A custom rule that predates a new built-in domain can still be disabled or edited. New conflicts are rejected. The new categories in device details are translated into English and Simplified Chinese; custom names are unchanged.
+
+### 中文
+
+## v1.33.7 · 路由器日志、主题图标与 Yandex 流媒体
+
+- **路由器日志。** 在“资源监控 → 日志”中选择一条记录，宽屏在右侧显示详细信息，窄屏则显示在该行下方。再次选择、点击关闭按钮或按 Esc 即可收起。自动刷新和通过 HTTP 复制后保留键盘焦点；即使重复记录已分组，复制和 CSV 导出仍保留每条原始记录。
+- **DNS Observer。** 正常启动、映射文件路径和结束时的计数现在以 `daemon.info` 级别写入系统日志。采集器找不到 LAN 接口时记为 `daemon.warn`；Observer 实际启动失败仍记为 `daemon.err`。DNS 采集与历史数据存储方式未变。
+- **图标。** 全部 30 种预设继承基础样式的图标：Windows 11 使用细线，Liquid Glass 使用彩色轮廓，macOS 使用彩色方块。切换样式时图标随之更新；保留按钮的无障碍名称和系统高对比度配色。
+- **应用流量。** 归属于 `kinopoisk.ru` 和 `music.yandex.ru` 的新连接分别计入 Kinopoisk 和 Yandex 音乐。`strm.yandex.net` 和 `strm.yandex.ru` 是共用主机，统一计入“Yandex · 流媒体”：仅凭这些 DNS 名称无法可靠区分视频和音乐。其他匹配通用规则的流量仍计入 Yandex。历史流量不重新分配，已有连接可能继续使用旧分类。
+- **已有规则。** 如果自定义规则早于新增的内置域名，仍可停用或编辑该规则；新建的冲突规则会被拒绝。设备详情中的新分类提供英文和简体中文翻译，自定义名称保持不变。
+
+## v1.33.6 · Liquid Glass, персонализация и читаемость интерфейса
+
+- **Персонализация и сезоны.** В Liquid Glass вкладки, переключатели, категории фонов и выбранные элементы получили лёгкую заливку цветом акцента. В окнах «Сезоны» и «Снежная мастерская» вложенные элементы окрашиваются без дополнительного размытия, сохраняя различимость активных настроек.
+- **Контраст окон и поиска страниц.** Принудительно светлый или тёмный тон стекла применяется и к компактному поиску, меню и отдельным действиям монитора. При малом размытии (0–8 px) подложка всплывающих панелей становится непрозрачной, а при увеличении значения до 20 px плавно возвращается к штатной плотности. Количество размытия и плотность по-прежнему настраиваются независимо.
+- **Монитор ресурсов.** Кнопки сворачивания, перезапуска сети и Wi-Fi, пробуждения устройства, копирования диагностики и скачивания отчёта используют стеклянный материал непосредственно поверх фона. Внутри уже размытых карточек применяется лёгкая тонировка, а не второй слой размытия. Цвета важных действий, состояний доступности и предупреждений журнала учитывают выбранный тон; команды управления не изменились.
+- **Обзор — сеть, порты и Wi-Fi.** В Liquid Glass карточки подключений IPv4/IPv6 и портов LAN/WAN используют прозрачную акцентную заливку без дополнительной плотной подложки внутри. Блоки радиомодулей и беспроводных сетей перестраиваются по фактической ширине карточки; длинные параметры и подписи переносятся, настройки и действия WPS остаются доступными. В режиме без стекла используются непрозрачные материалы темы. В свёрнутом боковом меню добавлен мягкий акцентный оттенок без второго слоя размытия.
+- **Журнал обновлений.** Окно «Что нового» получило непрозрачную, читаемую подложку выбранного тона, улучшенную компоновку заголовка, версий, списка изменений и кнопок на ПК и телефоне. Жирный текст и фрагменты кода поддерживаются как раньше. Ссылки Markdown на `https://github.com/` и `https://t.me/` теперь можно открыть; остальные ссылки остаются текстом.
+- **Сохранённые настройки графиков.** При открытии персонализации и после перезагрузки страницы флажки «Сетка на графиках», «Кольца на плитках Обзора», «Цвет линии по нагрузке» и «Бегущий блик по линии» теперь отражают фактически сохранённые значения. Сами функции графиков сохранены.
+- **Проверки.** Расширены браузерные регрессии оформления, контраста, поиска, меню, кнопок монитора, портов и персонализации, включая проверку реального размытия по пикселям Chromium. Использованы изолированные среды и демонстрационные данные; отдельная проверка физического роутера не проводилась.
+
+### English
+
+## v1.33.6 · Liquid Glass, personalization and interface readability
+
+- **Personalization and seasons.** In Liquid Glass, tabs, selectors, background categories and selected controls now use subtle accent tints. Nested elements in Seasons and Snow Workshop are tinted without an additional blur layer, keeping active settings distinguishable.
+- **Popup and page-search contrast.** Forced light or dark glass tones also apply to compact search, menus and standalone Monitor actions. At low blur (0–8 px), popup surfaces become opaque; as blur increases towards 20 px, they gradually return to their normal density. Blur and density remain independently configurable.
+- **Resource Monitor.** The collapse, restart network and Wi-Fi, wake device, copy diagnostics and download report controls use glass material directly over the wallpaper. Controls within already-blurred cards use a light tint rather than a second blur layer. Important actions, availability states and journal severity colors account for the selected tone; management commands are unchanged.
+- **Overview — network, ports and Wi-Fi.** In Liquid Glass, IPv4/IPv6 connections and LAN/WAN port cards use translucent accent tints without an extra dense inner fill. Radio and wireless-network blocks adapt to the actual card width; long parameters and labels wrap, while existing settings and WPS actions remain available. Glass-off mode uses solid theme materials. The collapsed sidebar gains a subtle accent tint without a second blur layer.
+- **Update journal.** The What's new dialog has a solid, readable surface in the selected tone, with an improved header, version display, change list and action layout on desktop and phones. Bold text and inline code still work. Markdown links to `https://github.com/` and `https://t.me/` can now be opened; other links remain plain text.
+- **Saved chart settings.** When opening Personalization or reloading the page, the Chart grid, Overview tile rings, Load-based line color and Running highlight switches now reflect their actual saved values. The chart functions themselves are retained.
+- **Verification.** Expanded browser regression checks for styling, contrast, search, menus, Monitor buttons, ports and personalization, including actual Chromium pixel-level blur verification. Tests used isolated environments and sample data; no separate physical-router test was performed.
+
+### 中文
+
+## v1.33.6 · Liquid Glass、个性化与界面可读性
+
+- **个性化与季节设置。** Liquid Glass 模式中的选项卡、选择控件、背景分类及选中项采用柔和的强调色填充。“季节”和“雪人工坊”窗口中的嵌套元素仅着色，不叠加额外的模糊层，同时保持选中设置清晰可辨。
+- **弹窗与页面搜索对比度。** 强制浅色或深色玻璃色调也应用于紧凑搜索、菜单及资源监控中的独立操作按钮。模糊值较低（0–8 px）时，浮动面板背景变为不透明；随着模糊值逐渐增加至 20 px，恢复正常密度。模糊程度与密度仍可分别调整。
+- **资源监控。** 折叠、重启网络及 Wi-Fi、唤醒设备、复制诊断和下载报告按钮直接在背景上使用玻璃材质。已经模糊的卡片内部仅添加淡色填充，不叠加第二层模糊。重要操作、可用状态及日志级别的颜色随所选色调调整，管理命令保持不变。
+- **概览 — 网络、端口与 Wi-Fi。** Liquid Glass 模式中的 IPv4/IPv6 连接及 LAN/WAN 端口卡片采用半透明强调色填充，不再叠加较厚重的内部背景。无线电模块及无线网络区域根据卡片实际宽度自适应排版，较长的参数和标签可换行，现有设置及 WPS 操作保持可用。关闭玻璃效果时使用不透明的主题材质。折叠侧栏菜单增加柔和的强调色，不叠加第二层模糊。
+- **更新日志。** “更新内容”窗口采用符合当前色调的实色背景，提高可读性，并改进桌面端及手机端的标题、版本、变更列表和操作按钮布局。粗体和行内代码的显示方式不变。现在可以打开指向 `https://github.com/` 和 `https://t.me/` 的 Markdown 链接；其他链接仍以纯文本显示。
+- **已保存的图表设置。** 打开个性化界面或重新加载页面后，图表网格线、概览磁贴圆环、按负载改变线条颜色及流动高光开关会正确反映实际保存的设置。原有图表功能保持不变。
+- **验证。** 扩展了样式、对比度、搜索、菜单、资源监控按钮、端口及个性化的浏览器回归测试，包括 Chromium 实际像素级模糊验证。测试使用隔离环境和模拟数据，未单独进行实体路由器测试。
+
 ## v1.33.5 · Английский интерфейс и Telegram проекта
 
 - **Английская локализация.** Тема Nightfall, «Обзор» и «Монитор ресурсов» получили английские переводы, включая персонализацию, экран входа и Снежную мастерскую. Каталоги включены в TAR-установку и основные APK-пакеты.

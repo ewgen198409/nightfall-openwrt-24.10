@@ -2867,6 +2867,15 @@ msgstr "Kernel, buffers and /tmp"
 msgid "Яндекс"
 msgstr "Yandex"
 
+msgid "Кинопоиск"
+msgstr "Kinopoisk"
+
+msgid "Яндекс Музыка"
+msgstr "Yandex Music"
+
+msgid "Яндекс · стриминг"
+msgstr "Yandex · streaming"
+
 msgid "Яндекс.Зеркало (Россия)"
 msgstr "Yandex Mirror (Russia)"
 
@@ -6112,3 +6121,12 @@ msgstr "time;priority;service;message"
 
 msgid "Не удалось обновить историю"
 msgstr "Could not refresh history"
+
+msgid "Уровень"
+msgstr "Level"
+
+msgid "Повторы"
+msgstr "Repeats"
+
+msgid "Детали события"
+msgstr "Event details"
